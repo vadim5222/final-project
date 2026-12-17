@@ -64,3 +64,4 @@ class EventFilters(serializers.Serializer):
         choices=["starts_at", "-starts_at", "title", "-title"], default="starts_at"
     )
     mine = serializers.BooleanField(default=False)
+    upcoming = serializers.BooleanField(default=False)

@@ -15,6 +15,17 @@ class CatalogTests(ApiCase):
             "deadline": self.event.deadline.isoformat(), "starts_at": self.event.starts_at.isoformat(),
         }
 
+    def test_upcoming_filter_excludes_drafts_and_past_events(self):
+        self.request_api(self.owner, "post", "/api/events/", self.payload, 201)
+        url = "/api/events/?upcoming=true&mine=true"
+        data = self.request_api(self.owner, "get", url)
+        self.assertEqual([row["id"] for row in data["results"]], [self.event.pk])
+        self.event.starts_at = timezone.now() - timedelta(hours=1)
+        self.event.deadline = self.event.starts_at - timedelta(days=1)
+        self.event.save()
+        self.assertEqual(self.request_api(None, "get", "/api/events/?upcoming=true")["count"], 0)
+        self.assertEqual(self.request_api(None, "get", "/api/events/")["count"], 1)
+
     def test_sport_creation_and_duplicate(self):
         data = {"name": "Плавание"}
         self.request_api(self.owner, "post", "/api/sports/", data, 403)

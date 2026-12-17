@@ -81,6 +81,8 @@ class EventViewSet(CatalogViewSet):
             events = events.filter(organizer=request.user)
         else:
             events = events.filter(public)
+        if params["upcoming"]:
+            events = events.filter(status=Event.Status.PUBLISHED, starts_at__gt=timezone.now())
         if "sport" in params:
             events = events.filter(sport_id=params["sport"])
         if "format" in params:
