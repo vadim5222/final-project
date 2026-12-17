@@ -45,6 +45,9 @@ def serve(application):
                     if command.strip() == "seed":
                         seed_catalog()
                         print("ready", flush=True)
+                    if command.strip() == "workflow":
+                        call_command("seed_workflow", stdout=StringIO())
+                        print("ready", flush=True)
                     if command.strip() == "stop":
                         break
                 else:

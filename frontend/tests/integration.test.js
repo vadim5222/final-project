@@ -67,6 +67,7 @@ async function open(path, keepSession = false) {
   dom = new JSDOM(html, { url: client + path })
   globalThis.window = dom.window
   window.scrollTo = () => {}
+  window.confirm = () => true
   Object.assign(window.sessionStorage, tokens)
   for (const key of ['document', 'history', 'location', 'MutationObserver', 'FormData']) {
     globalThis[key] = window[key]
@@ -255,6 +256,277 @@ test('Администратор видит статистику, пользов
   assert.equal(location.pathname, '/admin')
   assert.equal(find('.account small').textContent, 'Администратор')
   assert.ok(Number(find('.totals dd').textContent) >= 6)
+})
+
+function fill(form, values) {
+  for (const [name, value] of Object.entries(values)) form.elements.namedItem(name).value = value
+  form.requestSubmit()
+}
+
+async function click(label, parent = document) {
+  const button = () => [...parent.querySelectorAll('button,a')].find(el => el.textContent.trim() === label)
+  await waitFor(() => button() && !button().disabled, 'Нет кнопки «' + label + '»')
+  button().click()
+}
+
+function rowWith(text) {
+  return [...document.querySelectorAll('tbody tr')].find(row => row.textContent.includes(text))
+}
+
+async function direct(path, method = 'GET', body) {
+  const headers = { 'Content-Type': 'application/json' }
+  const access = window.sessionStorage.getItem('start.access')
+  if (access) headers.Authorization = 'Bearer ' + access
+  return http(api + '/api/' + path, { method, headers, body: JSON.stringify(body) })
+}
+
+async function eventPath(title) {
+  const response = await http(api + '/api/events/?search=' + encodeURIComponent(title))
+  const data = await response.json()
+  assert.equal(data.count, 1)
+  return '/events/' + data.results[0].id
+}
+
+test('Демонстрационные старты загружаются дважды без дублей', async () => {
+  for (let i = 0; i < 2; i++) {
+    server.stdin.write('workflow\n')
+    assert.equal((await output.next()).value, 'ready')
+  }
+  await open(await eventPath('Весенний кросс'))
+  await shows('Войти для участия')
+  await eventPath('Финал лиги')
+})
+
+test('Площадка: пустой ввод, добавление, редактирование, отмена и удаление', async () => {
+  await login('demo_admin')
+  await click('+ Новая площадка')
+  const form = find('.venues form')
+  fill(form, { name: '   ', address: 'Мира, 2' })
+  await shows('Введите название площадки')
+  fill(form, { name: 'Бассейн' })
+  await waitFor(() => rowWith('Бассейн'))
+  await click('Изменить', rowWith('Бассейн'))
+  await waitFor(() => find('.venues form'))
+  fill(find('.venues form'), { address: 'Полевая, 7' })
+  await shows('Полевая, 7')
+  window.confirm = () => false
+  await click('Удалить', rowWith('Бассейн'))
+  await open('/admin', true)
+  await shows('Полевая, 7')
+  await click('Удалить', rowWith('Бассейн'))
+  await shows('Запись удалена')
+  await shows('ул. Лесная, 4')
+  assert.ok(!rowWith('Бассейн'))
+})
+
+test('Конфликт площадок сохраняет ввод, связанную площадку удалить нельзя', async () => {
+  await login('demo_admin')
+  await shows('ул. Мира, 1')
+  await click('Удалить', rowWith('ул. Мира, 1'))
+  await shows('Запись используется')
+  await click('+ Новая площадка')
+  await waitFor(() => find('.venues form'))
+  const form = find('.venues form')
+  fill(form, { name: 'Стадион «Юность»', address: 'ул. Мира, 1' })
+  await waitFor(() => form.querySelector('[role=alert]'))
+  assert.equal(form.elements.address.value, 'ул. Мира, 1')
+  await click('Отмена', form)
+  await waitFor(() => !find('.venues form'))
+})
+
+test('Редактирование и удаление черновика после подтверждения', async () => {
+  await login('demo_organizer')
+  const mine = await (await direct('events/?mine=true&search=Эстафета')).json()
+  const path = '/events/' + mine.results[0].id
+  await open(path, true)
+  await click('Изменить')
+  await waitFor(() => find('input[name=capacity]'))
+  assert.equal(find('[name=format]').value, 'team')
+  fill(find('form'), { capacity: 12, title: 'Новая эстафета' })
+  await shows('Новая эстафета')
+  await shows('0 из 12')
+  window.confirm = () => false
+  await click('Удалить')
+  await open(path, true)
+  await shows('Новая эстафета')
+  await click('Удалить')
+  await shows('Запись удалена')
+  await open(path, true)
+  await shows('404')
+})
+
+test('Сервер отклоняет удалённую площадку при создании старта, значения сохраняются', async () => {
+  await login('demo_admin')
+  const venue = await (await direct('venues/', 'POST', { name: 'Временная', address: 'Центр' })).json()
+  await open('/organizer/editor', true)
+  await shows('Временная')
+  assert.equal((await direct('venues/' + venue.id + '/', 'DELETE')).status, 204)
+  const form = find('.editor form')
+  fill(form, { title: 'Спринт', sport_id: 1, venue_id: venue.id, capacity: 5,
+    deadline: '2031-02-01T10:00', starts_at: '2031-02-02T10:00' })
+  await waitFor(() => form.elements.venue_id.parentNode.querySelector('[role=alert]'))
+  assert.equal(form.elements.title.value, 'Спринт')
+  assert.equal(form.elements.capacity.value, '5')
+})
+
+test('Публикация черновика открывает его гостю и блокирует редактор', async () => {
+  await login('demo_organizer', '/organizer/editor')
+  await shows('Спорт 11')
+  fill(find('form'), { title: 'Забег для всех', sport_id: 1, venue_id: 1, capacity: 3,
+    deadline: '2031-02-01T10:00', starts_at: '2031-02-02T10:00' })
+  await click('Опубликовать')
+  await shows('Заявки и протокол')
+  assert.equal(find('.danger'), null)
+  const path = location.pathname
+  await open('/organizer/editor?id=' + path.split('/').pop(), true)
+  await shows('409')
+  await open(path)
+  await shows('Забег для всех')
+})
+
+test('Заявка → решение организатора → повторный вход участника и история', async () => {
+  const path = await eventPath('Весенний кросс')
+  await login('demo_anna')
+  await open(path, true)
+  await shows('Подать заявку')
+  const form = find('.participation form')
+  form.requestSubmit()
+  form.requestSubmit()
+  await shows('На рассмотрении')
+  assert.equal(find('.participation'), null)
+  assert.equal((await direct(path.slice(1) + '/entries/', 'POST', {})).status, 409)
+  await login('demo_organizer', path + '/manage')
+  await shows('demo_anna')
+  await click('Открыть', rowWith('demo_anna'))
+  await click('Одобрить')
+  await shows('Допущено 1 из 2')
+  await shows('На рассмотрении → Одобрена')
+  assert.equal(find('.panel button'), null)
+  await login('demo_anna')
+  await waitFor(() => rowWith('Весенний кросс'))
+  assert.ok(rowWith('Весенний кросс').textContent.includes('Одобрена'))
+  await open(path, true)
+  await shows('На рассмотрении → Одобрена')
+  assert.equal(document.querySelectorAll('tbody tr').length, 2)
+})
+
+test('Отказ без причины блокируется, причина видна после повторного входа', async () => {
+  const path = await eventPath('Весенний кросс')
+  await login('demo_oleg')
+  await open(path, true)
+  await click('Подать заявку')
+  await shows('На рассмотрении')
+  await login('demo_admin', path + '/manage')
+  await shows('demo_oleg')
+  await click('Открыть', rowWith('demo_oleg'))
+  await click('Отклонить')
+  await waitFor(() => find('[name=reason]'))
+  fill(find('.panel form'), { reason: '   ' })
+  await shows('Укажите причину отказа')
+  fill(find('.panel form'), { reason: 'Отсутствует справка' })
+  await shows('На рассмотрении → Отклонена')
+  await login('demo_oleg')
+  await open(path, true)
+  await shows('Отсутствует справка')
+  assert.equal(find('.participation'), null)
+})
+
+test('Чужому участнику запрещены отзыв, решение и история даже по прямому URL', async () => {
+  await login('demo_ilya')
+  const mine = await (await direct('entries/')).json()
+  const pending = mine.results.find(e => e.status === 'pending')
+  await login('demo_maria')
+  const path = 'entries/' + pending.id + '/'
+  for (const choice of ['withdraw', 'approve', 'reject']) {
+    assert.equal((await direct(path + choice + '/', 'POST', {})).status, 403)
+  }
+  assert.equal((await direct(path + 'history/')).status, 403)
+  await open('/events/' + pending.event_id + '/manage', true)
+  await shows('403')
+  assert.equal(find('.queue'), null)
+})
+
+test('Создание команды, командная заявка, отзыв и запрет повтора', async () => {
+  const path = await eventPath('Турнир первокурсников')
+  await login('demo_maria')
+  await open(path, true)
+  await click('+ Создать команду')
+  await waitFor(() => find('input[name=name]'))
+  fill(find('.participation form'), { name: 'Ракета' })
+  await waitFor(() => find('[name=team_id]')?.selectedOptions[0]?.textContent === 'Ракета')
+  await click('Подать заявку')
+  await shows('Моя заявка · Ракета')
+  await click('Отозвать заявку')
+  await shows('На рассмотрении → Отозвана')
+  await open(path, true)
+  await shows('Отозвана')
+  assert.equal(find('.participation'), null)
+})
+
+test('Последнее место занимает только одобренная заявка', async () => {
+  const path = await eventPath('Отборочный забег')
+  await login('demo_organizer', path + '/manage')
+  await shows('demo_ilya')
+  await click('Открыть', rowWith('demo_ilya'))
+  await click('Одобрить')
+  await shows('Свободно 0')
+  await open(path)
+  await shows('Мест нет')
+})
+
+test('Личный протокол: неполные данные, занятое место, исправление, публикация', async () => {
+  const path = await eventPath('Финал на 800')
+  await login('demo_organizer', path + '/manage')
+  await click('Опубликовать протокол')
+  await shows('Заполните результаты всех')
+  const results = () => document.querySelectorAll('.protocol form')
+  results()[1].elements.performance.value = '02:18'
+  fill(results()[0], { place: 1, performance: '02:05' })
+  await waitFor(() => results()[0]?.elements.place.defaultValue === '1')
+  assert.equal(results()[1].elements.performance.value, '02:18')
+  fill(results()[1], { place: 1 })
+  await shows('Это место уже занято')
+  fill(results()[1], { place: 2 })
+  await waitFor(() => results()[1]?.elements.place.defaultValue === '2')
+  await click('Опубликовать протокол')
+  await shows('Протокол опубликован')
+  await open(path)
+  await shows('02:18')
+  assert.ok(find('tbody tr').textContent.includes('02:05'))
+})
+
+test('Командный протокол: две разные команды, счёт, изменение и публикация', async () => {
+  const path = await eventPath('Финал лиги')
+  await login('demo_organizer', path + '/manage')
+  await shows('Добавить матч')
+  const form = find('.protocol form')
+  const teams = form.elements.home_entry_id.options
+  fill(form, { home_entry_id: teams[1].value, away_entry_id: teams[1].value, home_score: 2, away_score: 0 })
+  await shows('Выберите другую команду')
+  fill(form, { away_entry_id: teams[2].value })
+  await shows('2 : 0')
+  await click('Изменить', find('.protocol'))
+  await shows('Сохранить счёт')
+  fill(find('.protocol form'), { away_score: 1 })
+  await shows('2 : 1')
+  await click('Опубликовать протокол')
+  await shows('Протокол опубликован')
+  await open(path)
+  await shows('2 : 1')
+  assert.equal(find('form'), null)
+})
+
+test('Администратор добавляет вид спорта и назначает организатора через интерфейс', async () => {
+  await login('demo_admin')
+  await click('+ Добавить вид спорта')
+  await waitFor(() => find('form.compact'))
+  fill(find('form.compact'), { name: 'Теннис' })
+  await waitFor(() => find('main section:last-child p')?.textContent.includes('Теннис'))
+  await click('Назначить организатором', rowWith('new_runner'))
+  await shows('Роль изменена')
+  await login('new_runner', '/organizer/editor')
+  await shows('Теннис')
+  assert.equal(find('.account small').textContent, 'Организатор')
 })
 
 test('DRF возвращает 403, если администратор отозвал роль в открытом сеансе', async () => {
