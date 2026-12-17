@@ -11,6 +11,8 @@
 | [4.1. Техническое задание](docs/4.1-specification.md) | 10 требований, 3 роли, 2 процесса, 4 сценария приёмки и таблица переходов статусов |
 | [4.2. База данных](docs/4.2-database.md) | ER-диаграмма, 8 предметных моделей, связи и ограничения |
 | [4.3. Архитектура и интерфейс](docs/4.3-architecture.md) | Структура репозитория, карта 8 экранов и 3 эскиза |
+| [4.4. Модели и бизнес-правила](docs/4.4-models.md) | Сохранение заявок, транзакции и [примеры JSON](docs/checks/seed.json) |
+| [4.6. Django Admin и проверка данных](docs/4.6-admin.md) | Наполнение базы, [список заявок](docs/checks/admin-entries.jpg), [журнал](docs/checks/admin-history.jpg) и [вывод тестов](docs/checks/tests.txt) |
 | [Контракт REST API](docs/api.md) | 34 операции с методами, правами, примерами запросов, ответов и ошибок |
 
 Диаграммы в разделах 4.2 и 4.3 отображаются в просмотрщике Markdown с поддержкой Mermaid.
@@ -33,7 +35,7 @@ if (-not (Test-Path backend/.venv/Scripts/python.exe)) {
 }
 backend/.venv/Scripts/python.exe -m pip install -r backend/requirements.txt
 if (-not (Test-Path backend/.env)) {
-    backend/.venv/Scripts/python.exe -c "from pathlib import Path; import secrets; template = Path('backend/.env.example').read_text(); Path('backend/.env').write_text(template.replace('DJANGO_SECRET_KEY=', 'DJANGO_SECRET_KEY=' + secrets.token_urlsafe(50)))"
+    backend/.venv/Scripts/python.exe -c "from pathlib import Path; import secrets; template = Path('backend/.env.example').read_text(encoding='utf-8'); Path('backend/.env').write_text(template.replace('DJANGO_SECRET_KEY=', 'DJANGO_SECRET_KEY=' + secrets.token_urlsafe(50)), encoding='utf-8')"
 }
 backend/.venv/Scripts/python.exe backend/server/manage.py migrate
 backend/.venv/Scripts/python.exe backend/server/manage.py check
@@ -67,9 +69,15 @@ npm.cmd --prefix frontend run dev
 
 ## Тестовые данные
 
-После миграций выполните `python manage.py seed` из каталога `backend/server` с активным виртуальным окружением. На чистой базе команда создаёт 40 предметных записей и 6 пользователей. Повторный запуск сохраняет существующие данные и пароли.
+Для демонстрации задания № 13 достаточно подготовить Django и выполнить из корня проекта следующие команды. Первая создаёт случайные пароли для пустых переменных в локальном `backend/.env`. Вторая добавляет 40 предметных записей и 6 пользователей на чистой базе. Повторный запуск сохраняет существующие данные и пароли.
 
-Для входа задайте пароли в `backend/.env` до первого запуска `seed`. Если пароль оставлен пустым, вход для этой роли отключён. Для уже созданной учётной записи пароль можно задать командой `python manage.py changepassword demo_admin`, подставив нужный логин.
+~~~powershell
+backend/.venv/Scripts/python.exe -c "from dotenv import dotenv_values, set_key; import secrets; p='backend/.env'; keys=['SEED_ADMIN_PASSWORD','SEED_ORGANIZER_PASSWORD','SEED_PARTICIPANT_PASSWORD']; config=dotenv_values(p); [set_key(p,k,secrets.token_urlsafe(18),quote_mode='never') for k in keys if not config.get(k)]"
+backend/.venv/Scripts/python.exe backend/server/manage.py seed
+backend/.venv/Scripts/python.exe backend/server/manage.py runserver 127.0.0.1:8000
+~~~
+
+Откройте [Django Admin](http://127.0.0.1:8000/admin/) под именем `demo_admin`. Пароль находится в `backend/.env` в переменной `SEED_ADMIN_PASSWORD`. Организатор и участники не имеют доступа к административной панели. Если пользователь был создан раньше с пустым паролем, задайте его командой `backend/.venv/Scripts/python.exe backend/server/manage.py changepassword demo_admin`, подставив нужный логин.
 
 | Роль | Логины | Переменная в `backend/.env` |
 |---|---|---|
@@ -98,9 +106,12 @@ entry.save(actor=request.user, reason="Не подтверждён состав 
 
 ~~~powershell
 Push-Location backend/server
-../.venv/Scripts/python.exe manage.py test
+../.venv/Scripts/python.exe manage.py test --verbosity 2
+../.venv/Scripts/python.exe check_last_place.py
 Pop-Location
 ~~~
+
+Последняя проверка моделирует одновременное одобрение двух заявок на одно место в отдельной временной SQLite. Оба прогона оставляют демонстрационную базу без изменений.
 
 Для интеграционного теста оставьте Django запущенным. Команда собирает клиент, загружает его в jsdom, проверяет отображение ответа настоящего API и переход к командным турнирам. Vite для теста запускать не требуется.
 

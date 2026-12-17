@@ -1,0 +1,376 @@
+{
+  "User": [
+    {
+      "id": 1,
+      "username": "demo_admin"
+    },
+    {
+      "id": 2,
+      "username": "demo_organizer"
+    },
+    {
+      "id": 3,
+      "username": "demo_anna"
+    },
+    {
+      "id": 4,
+      "username": "demo_ilya"
+    },
+    {
+      "id": 5,
+      "username": "demo_oleg"
+    },
+    {
+      "id": 6,
+      "username": "demo_maria"
+    }
+  ],
+  "Sport": [
+    {
+      "id": 1,
+      "name": "Бег"
+    },
+    {
+      "id": 2,
+      "name": "Волейбол"
+    }
+  ],
+  "Venue": [
+    {
+      "id": 1,
+      "name": "Стадион «Юность»",
+      "address": "ул. Мира, 1"
+    },
+    {
+      "id": 2,
+      "name": "Спортзал «Арена»",
+      "address": "ул. Лесная, 4"
+    }
+  ],
+  "Event": [
+    {
+      "id": 1,
+      "title": "Забег на 5 км",
+      "organizer": 2,
+      "sport": 1,
+      "venue": 1,
+      "format": "individual",
+      "deadline": "2026-12-06T10:00:00+03:00",
+      "starts_at": "2026-12-07T10:00:00+03:00",
+      "capacity": 30,
+      "status": "finished"
+    },
+    {
+      "id": 2,
+      "title": "Кубок техникума по волейболу",
+      "organizer": 2,
+      "sport": 2,
+      "venue": 2,
+      "format": "team",
+      "deadline": "2026-12-11T10:00:00+03:00",
+      "starts_at": "2026-12-12T10:00:00+03:00",
+      "capacity": 2,
+      "status": "finished"
+    },
+    {
+      "id": 3,
+      "title": "Отборочный забег на 1000 м",
+      "organizer": 2,
+      "sport": 1,
+      "venue": 1,
+      "format": "individual",
+      "deadline": "2026-12-21T10:00:00+03:00",
+      "starts_at": "2026-12-22T10:00:00+03:00",
+      "capacity": 2,
+      "status": "published"
+    },
+    {
+      "id": 4,
+      "title": "Турнир первокурсников по волейболу",
+      "organizer": 2,
+      "sport": 2,
+      "venue": 2,
+      "format": "team",
+      "deadline": "2026-12-26T10:00:00+03:00",
+      "starts_at": "2026-12-27T10:00:00+03:00",
+      "capacity": 4,
+      "status": "published"
+    },
+    {
+      "id": 5,
+      "title": "Эстафета 4 × 100 м",
+      "organizer": 2,
+      "sport": 1,
+      "venue": 1,
+      "format": "team",
+      "deadline": "2027-01-05T10:00:00+03:00",
+      "starts_at": "2027-01-06T10:00:00+03:00",
+      "capacity": 8,
+      "status": "draft"
+    }
+  ],
+  "Team": [
+    {
+      "id": 1,
+      "name": "Темп",
+      "captain": 3
+    },
+    {
+      "id": 2,
+      "name": "Волна",
+      "captain": 4
+    }
+  ],
+  "Entry": [
+    {
+      "id": 1,
+      "event": 1,
+      "applicant": 3,
+      "team": null,
+      "status": "approved",
+      "created_at": "2026-12-04T10:00:00+03:00"
+    },
+    {
+      "id": 2,
+      "event": 1,
+      "applicant": 4,
+      "team": null,
+      "status": "approved",
+      "created_at": "2026-12-04T10:00:00+03:00"
+    },
+    {
+      "id": 3,
+      "event": 2,
+      "applicant": 3,
+      "team": 1,
+      "status": "approved",
+      "created_at": "2026-12-09T10:00:00+03:00"
+    },
+    {
+      "id": 4,
+      "event": 2,
+      "applicant": 4,
+      "team": 2,
+      "status": "approved",
+      "created_at": "2026-12-09T10:00:00+03:00"
+    },
+    {
+      "id": 5,
+      "event": 3,
+      "applicant": 3,
+      "team": null,
+      "status": "approved",
+      "created_at": "2026-12-15T21:49:32.703849+03:00"
+    },
+    {
+      "id": 6,
+      "event": 3,
+      "applicant": 4,
+      "team": null,
+      "status": "pending",
+      "created_at": "2026-12-15T21:49:32.707249+03:00"
+    },
+    {
+      "id": 7,
+      "event": 3,
+      "applicant": 5,
+      "team": null,
+      "status": "rejected",
+      "created_at": "2026-12-15T21:49:32.709490+03:00"
+    },
+    {
+      "id": 8,
+      "event": 3,
+      "applicant": 6,
+      "team": null,
+      "status": "withdrawn",
+      "created_at": "2026-12-15T21:49:32.712590+03:00"
+    },
+    {
+      "id": 9,
+      "event": 4,
+      "applicant": 4,
+      "team": 2,
+      "status": "approved",
+      "created_at": "2026-12-15T21:49:32.716374+03:00"
+    }
+  ],
+  "EntryLog": [
+    {
+      "id": 1,
+      "entry": 1,
+      "actor": 3,
+      "old_status": null,
+      "new_status": "pending",
+      "reason": "",
+      "changed_at": "2026-12-04T10:00:00+03:00"
+    },
+    {
+      "id": 2,
+      "entry": 1,
+      "actor": 2,
+      "old_status": "pending",
+      "new_status": "approved",
+      "reason": "",
+      "changed_at": "2026-12-04T12:00:00+03:00"
+    },
+    {
+      "id": 3,
+      "entry": 2,
+      "actor": 4,
+      "old_status": null,
+      "new_status": "pending",
+      "reason": "",
+      "changed_at": "2026-12-04T10:00:00+03:00"
+    },
+    {
+      "id": 4,
+      "entry": 2,
+      "actor": 2,
+      "old_status": "pending",
+      "new_status": "approved",
+      "reason": "",
+      "changed_at": "2026-12-04T12:00:00+03:00"
+    },
+    {
+      "id": 5,
+      "entry": 3,
+      "actor": 3,
+      "old_status": null,
+      "new_status": "pending",
+      "reason": "",
+      "changed_at": "2026-12-09T10:00:00+03:00"
+    },
+    {
+      "id": 6,
+      "entry": 3,
+      "actor": 2,
+      "old_status": "pending",
+      "new_status": "approved",
+      "reason": "",
+      "changed_at": "2026-12-09T12:00:00+03:00"
+    },
+    {
+      "id": 7,
+      "entry": 4,
+      "actor": 4,
+      "old_status": null,
+      "new_status": "pending",
+      "reason": "",
+      "changed_at": "2026-12-09T10:00:00+03:00"
+    },
+    {
+      "id": 8,
+      "entry": 4,
+      "actor": 2,
+      "old_status": "pending",
+      "new_status": "approved",
+      "reason": "",
+      "changed_at": "2026-12-09T12:00:00+03:00"
+    },
+    {
+      "id": 9,
+      "entry": 5,
+      "actor": 3,
+      "old_status": null,
+      "new_status": "pending",
+      "reason": "",
+      "changed_at": "2026-12-15T21:49:32.703849+03:00"
+    },
+    {
+      "id": 10,
+      "entry": 5,
+      "actor": 2,
+      "old_status": "pending",
+      "new_status": "approved",
+      "reason": "",
+      "changed_at": "2026-12-15T23:49:32.703849+03:00"
+    },
+    {
+      "id": 11,
+      "entry": 6,
+      "actor": 4,
+      "old_status": null,
+      "new_status": "pending",
+      "reason": "",
+      "changed_at": "2026-12-15T21:49:32.707249+03:00"
+    },
+    {
+      "id": 12,
+      "entry": 7,
+      "actor": 5,
+      "old_status": null,
+      "new_status": "pending",
+      "reason": "",
+      "changed_at": "2026-12-15T21:49:32.709490+03:00"
+    },
+    {
+      "id": 13,
+      "entry": 7,
+      "actor": 2,
+      "old_status": "pending",
+      "new_status": "rejected",
+      "reason": "Не подтверждён статус студента.",
+      "changed_at": "2026-12-15T23:49:32.709490+03:00"
+    },
+    {
+      "id": 14,
+      "entry": 8,
+      "actor": 6,
+      "old_status": null,
+      "new_status": "pending",
+      "reason": "",
+      "changed_at": "2026-12-15T21:49:32.712590+03:00"
+    },
+    {
+      "id": 15,
+      "entry": 8,
+      "actor": 6,
+      "old_status": "pending",
+      "new_status": "withdrawn",
+      "reason": "",
+      "changed_at": "2026-12-15T23:49:32.712590+03:00"
+    },
+    {
+      "id": 16,
+      "entry": 9,
+      "actor": 4,
+      "old_status": null,
+      "new_status": "pending",
+      "reason": "",
+      "changed_at": "2026-12-15T21:49:32.716374+03:00"
+    },
+    {
+      "id": 17,
+      "entry": 9,
+      "actor": 2,
+      "old_status": "pending",
+      "new_status": "approved",
+      "reason": "",
+      "changed_at": "2026-12-15T23:49:32.716374+03:00"
+    }
+  ],
+  "PersonalResult": [
+    {
+      "id": 1,
+      "entry": 1,
+      "place": 1,
+      "performance": "00:21:05"
+    },
+    {
+      "id": 2,
+      "entry": 2,
+      "place": 2,
+      "performance": "00:22:40"
+    }
+  ],
+  "Match": [
+    {
+      "id": 1,
+      "home_entry": 3,
+      "away_entry": 4,
+      "home_score": 2,
+      "away_score": 0
+    }
+  ]
+}
