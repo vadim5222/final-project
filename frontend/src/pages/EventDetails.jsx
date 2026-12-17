@@ -1,10 +1,13 @@
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import DataTable from '../components/DataTable'
 import { Status } from '../components/EventList'
 import Feedback, { Problem } from '../components/Feedback'
 import useData from '../hooks/useData'
 import { useSession } from '../hooks/useSession'
-import { dateTime, formats, statuses } from '../labels'
+import { dateTime, formats } from '../labels'
+import { ActionError, DeleteButton } from '../components/Forms'
+import Participation from '../components/Participation'
+import useAction from '../hooks/useAction'
 
 function Results({ event }) {
   const results = useData('events/' + event.id + '/results/')
@@ -19,15 +22,28 @@ function Results({ event }) {
     cells={r => [r.place, r.name, r.performance]} />
 }
 
-function Entries({ id }) {
-  const entries = useData('events/' + id + '/entries/', true)
+function DraftActions({ event, refresh }) {
+  const action = useAction()
+  const navigate = useNavigate()
+  const { notify } = useSession()
+  const path = 'events/' + event.id + '/'
+
+  async function publish() {
+    if (!window.confirm('Опубликовать старт? Изменение и удаление станут недоступны.')) return
+    if (await action.send(path + 'publish/', {})) {
+      notify('Регистрация открыта')
+      refresh()
+    }
+  }
+
   return (
     <section>
-      <h2>Заявки</h2>
-      <Feedback query={entries} />
-      {entries.data && <DataTable items={entries.data} empty="Заявок пока нет."
-        headers={['Участник', 'Команда', 'Дата подачи', 'Статус']}
-        cells={e => [e.applicant, e.team || 'Личный зачёт', dateTime(e.created_at), statuses[e.status]]} />}
+      <div className="links">
+        <button className="button" disabled={action.busy} onClick={publish}>Опубликовать</button>
+        <Link className="text-link" to={'/organizer/editor?id=' + event.id}>Изменить</Link>
+        <DeleteButton path={path} name={event.title} onDelete={() => navigate('/organizer', { replace: true })} />
+      </div>
+      <ActionError error={action.error} />
     </section>
   )
 }
@@ -63,7 +79,14 @@ export default function EventDetails() {
         <div><dt>Свободных мест</dt><dd>{event.available}</dd></div>
       </dl>
       {event.status === 'finished' && <section><h2>Результаты</h2><Results event={event} /></section>}
-      {canManage && event.status !== 'draft' && <Entries id={id} />}
+      {canManage && event.status === 'draft' && <DraftActions event={event} refresh={query.reload} />}
+      {canManage && event.status !== 'draft' && (
+        <section><Link className="button" to={'/events/' + id + '/manage'}>Заявки и протокол →</Link></section>
+      )}
+      {user?.role === 'participant' && <Participation event={event} refresh={query.reload} />}
+      {!user && event.status === 'published' && Date.parse(event.deadline) > Date.now() && (
+        <section><Link className="button" to="/auth" state={{ from: '/events/' + id }}>Войти для участия</Link></section>
+      )}
     </>
   )
 }

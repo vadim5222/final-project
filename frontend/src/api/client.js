@@ -11,7 +11,7 @@ export function forgetSession() {
   storage.removeItem('start.refresh')
 }
 
-async function send(path, body, access, signal) {
+async function send(path, body, access, signal, method) {
   const headers = { Accept: 'application/json' }
   if (access) headers.Authorization = 'Bearer ' + access
   if (body) headers['Content-Type'] = 'application/json'
@@ -20,7 +20,7 @@ async function send(path, body, access, signal) {
   let response
   try {
     response = await fetch(base + '/' + path, {
-      method: body ? 'POST' : 'GET',
+      method: method || (body ? 'POST' : 'GET'),
       headers,
       body: JSON.stringify(body),
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
@@ -55,11 +55,11 @@ async function refreshAccess(refresh) {
   }
 }
 
-export async function request(path, { body, signal } = {}) {
+export async function request(path, { body, signal, method } = {}) {
   const access = storage.getItem('start.access')
   const refresh = storage.getItem('start.refresh')
   try {
-    return await send(path, body, access, signal)
+    return await send(path, body, access, signal, method)
   } catch (error) {
     if (error.status !== 401 || !refresh || signal?.aborted) throw error
   }
@@ -71,7 +71,7 @@ export async function request(path, { body, signal } = {}) {
       await refreshing
     }
     if (refresh !== storage.getItem('start.refresh')) throw new Error('Сеанс изменился.')
-    return await send(path, body, storage.getItem('start.access'), signal)
+    return await send(path, body, storage.getItem('start.access'), signal, method)
   } catch (error) {
     if (error.status === 401 && refresh === storage.getItem('start.refresh')) {
       forgetSession()

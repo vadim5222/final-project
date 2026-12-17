@@ -4,20 +4,9 @@ import DataTable from '../components/DataTable'
 import Feedback from '../components/Feedback'
 import Pagination from '../components/Pagination'
 import useData from '../hooks/useData'
-import { dateTime, statuses } from '../labels'
-
-function History({ entry }) {
-  const history = useData('entries/' + entry.id + '/history/', true)
-  return (
-    <section>
-      <h2>История · {entry.event}</h2>
-      <Feedback query={history} />
-      {history.data && <DataTable items={history.data}
-        headers={['Дата', 'Автор', 'Статус', 'Причина']}
-        cells={row => [dateTime(row.changed_at), row.actor.username, statuses[row.new_status], row.reason || '—']} />}
-    </section>
-  )
-}
+import { statuses } from '../labels'
+import History from '../components/History'
+import { NameForm } from '../components/Forms'
 
 export default function Profile() {
   const [params] = useSearchParams()
@@ -48,7 +37,10 @@ export default function Profile() {
       </section>
       {entry && <History entry={entry} />}
       <section>
-        <h2>Мои команды</h2>
+        <div className="section-head">
+          <h2>Мои команды</h2>
+          <NameForm label="Создать команду" path="teams/" onSave={teams.reload} />
+        </div>
         <Feedback query={teams} />
         {teams.data && <DataTable items={teams.data} empty="У вас пока нет команд."
           headers={['Команда', 'Капитан']} cells={team => [team.name, team.captain.username]} />}

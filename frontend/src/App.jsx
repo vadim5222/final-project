@@ -10,6 +10,7 @@ import Catalog from './pages/Catalog'
 import Editor from './pages/Editor'
 import EventDetails from './pages/EventDetails'
 import Home from './pages/Home'
+import Manage from './pages/Manage'
 import Organizer from './pages/Organizer'
 import Profile from './pages/Profile'
 
@@ -70,6 +71,7 @@ export default function App() {
           <Route path="/auth" element={<Auth />} />
           <Route path="/events" element={<Catalog />} />
           <Route path="/events/:id" element={<EventDetails />} />
+          <Route path="/events/:id/manage" element={<Private allowed={managers}><Manage /></Private>} />
           <Route path="/profile" element={<Private allowed={['participant']}><Profile /></Private>} />
           <Route path="/organizer" element={<Private allowed={managers}><Organizer /></Private>} />
           <Route path="/organizer/editor" element={<Private allowed={managers}><Editor /></Private>} />
