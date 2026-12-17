@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
-from django.db import models
+from django.db import models, router, transaction
+from django.utils import timezone
 
 from events.models import Event
 
@@ -22,7 +23,19 @@ class Team(models.Model):
         return self.name
 
 
+class EntryQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        if "status" in kwargs:
+            raise ValidationError("Меняйте статус через Entry.save() с указанием автора.")
+        return super().update(**kwargs)
+
+    def bulk_create(self, objs, *args, **kwargs):
+        raise ValidationError("Создавайте заявки через Entry.save() для записи истории.")
+
+
 class Entry(models.Model):
+    objects = EntryQuerySet.as_manager()
+
     class Status(models.TextChoices):
         PENDING = "pending", "На рассмотрении"
         APPROVED = "approved", "Одобрена"
@@ -52,7 +65,7 @@ class Entry(models.Model):
     status = models.CharField(
         "Статус", max_length=10, choices=Status.choices, default=Status.PENDING
     )
-    created_at = models.DateTimeField("Дата подачи", auto_now_add=True)
+    created_at = models.DateTimeField("Дата подачи", default=timezone.now, editable=False)
 
     class Meta:
         verbose_name = "заявка"
@@ -85,11 +98,85 @@ class Entry(models.Model):
         if team and team.captain_id != self.applicant_id:
             raise ValidationError({"team": "Подать заявку может только капитан команды."})
 
+    @classmethod
+    def validate_status_change(cls, old_status, new_status, reason):
+        if old_status is None and new_status != cls.Status.PENDING:
+            raise ValidationError({"status": "Новая заявка должна быть на рассмотрении."})
+        if old_status != new_status and old_status not in (None, cls.Status.PENDING):
+            raise ValidationError({"status": "По этой заявке уже принято решение."})
+        if new_status not in cls.Status.values:
+            raise ValidationError({"status": "Неизвестный статус заявки."})
+        rejecting = old_status != new_status and new_status == cls.Status.REJECTED
+        if rejecting and not reason:
+            raise ValidationError({"reason": "При отклонении заявки укажите причину."})
+        if not rejecting and reason:
+            raise ValidationError({"reason": "Причина нужна только при отклонении заявки."})
+
+    def save(
+        self, *, actor=None, reason="", changed_at=None, using=None, update_fields=None, **kwargs
+    ):
+        """Сохранить заявку и её переход в одной транзакции."""
+        using = using or router.db_for_write(Entry, instance=self)
+        if update_fields is not None:
+            update_fields = frozenset(update_fields)
+            if "status" not in update_fields:
+                return super().save(using=using, update_fields=update_fields, **kwargs)
+
+        with transaction.atomic(using=using):
+            old_status = None
+            if self.pk is not None:
+                old_status = (
+                    Entry.objects.using(using)
+                    .select_for_update()
+                    .filter(pk=self.pk)
+                    .values_list("status", flat=True)
+                    .first()
+                )
+            reason = (reason or "").strip()
+            self.validate_status_change(old_status, self.status, reason)
+            if old_status is None and actor is None:
+                actor = self.applicant
+            if old_status != self.status and actor is None:
+                raise ValidationError("Укажите пользователя, изменившего статус заявки.")
+
+            super().save(using=using, update_fields=update_fields, **kwargs)
+            if old_status != self.status:
+                if old_status is None:
+                    changed_at = self.created_at
+                elif changed_at is not None and changed_at < self.created_at:
+                    raise ValidationError("Дата решения не может предшествовать подаче заявки.")
+                EntryLog(
+                    entry=self,
+                    actor=actor,
+                    old_status=old_status,
+                    new_status=self.status,
+                    reason=reason,
+                    changed_at=changed_at or timezone.now(),
+                ).save(using=using, _from_entry=True)
+                # После prefetch_related("logs") тот же экземпляр должен видеть новый переход.
+                getattr(self, "_prefetched_objects_cache", {}).pop("logs", None)
+
     def __str__(self):
         return f"{self.team or self.applicant} — {self.event}"
 
 
+HISTORY_READ_ONLY = "История формируется при сохранении заявки и доступна только для чтения."
+
+
+class EntryLogQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValidationError(HISTORY_READ_ONLY)
+
+    def delete(self):
+        raise ValidationError(HISTORY_READ_ONLY)
+
+    def bulk_create(self, objs, *args, **kwargs):
+        raise ValidationError(HISTORY_READ_ONLY)
+
+
 class EntryLog(models.Model):
+    objects = EntryLogQuerySet.as_manager()
+
     entry = models.ForeignKey(
         Entry,
         on_delete=models.PROTECT,
@@ -113,9 +200,10 @@ class EntryLog(models.Model):
         "Новый статус", max_length=10, choices=Entry.Status.choices
     )
     reason = models.TextField("Причина отказа", blank=True)
-    changed_at = models.DateTimeField("Дата изменения", auto_now_add=True)
+    changed_at = models.DateTimeField("Дата изменения", default=timezone.now, editable=False)
 
     class Meta:
+        base_manager_name = "objects"
         verbose_name = "изменение статуса заявки"
         verbose_name_plural = "история заявок"
         ordering = ["changed_at", "pk"]
@@ -129,6 +217,14 @@ class EntryLog(models.Model):
                 violation_error_message="При отклонении заявки укажите причину.",
             ),
         ]
+
+    def save(self, *, _from_entry=False, **kwargs):
+        if not _from_entry or self.pk is not None:
+            raise ValidationError(HISTORY_READ_ONLY)
+        super().save(force_insert=True, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError(HISTORY_READ_ONLY)
 
     def __str__(self):
         return f"Заявка №{self.entry_id} — {self.get_new_status_display()}"

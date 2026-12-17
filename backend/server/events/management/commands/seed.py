@@ -54,29 +54,25 @@ def create_event(organizer, title, sport, venue, event_format, status, days, cap
 
 
 def create_entry(event, applicant, status, team=None, reason=""):
+    submitted = min(event.deadline, timezone.now()) - timedelta(days=2)
     entry, created = Entry.objects.get_or_create(
         event=event,
         applicant=applicant,
-        defaults={"team": team, "status": status},
+        defaults={"team": team, "created_at": submitted},
     )
     if not created:
         return entry
 
     entry.full_clean()
-    submitted = min(event.deadline, timezone.now()) - timedelta(days=2)
-    Entry.objects.filter(pk=entry.pk).update(created_at=submitted)
-    log = EntryLog.objects.create(entry=entry, actor=applicant, new_status=Entry.Status.PENDING)
-    EntryLog.objects.filter(pk=log.pk).update(changed_at=submitted)
-
     if status != Entry.Status.PENDING:
-        log = EntryLog.objects.create(
-            entry=entry,
-            actor=applicant if status == Entry.Status.WITHDRAWN else event.organizer,
-            old_status=Entry.Status.PENDING,
-            new_status=status,
+        entry.status = status
+        actor = applicant if status == Entry.Status.WITHDRAWN else event.organizer
+        entry.save(
+            actor=actor,
             reason=reason,
+            changed_at=submitted + timedelta(hours=2),
+            update_fields=["status"],
         )
-        EntryLog.objects.filter(pk=log.pk).update(changed_at=submitted + timedelta(hours=2))
     return entry
 
 

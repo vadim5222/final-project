@@ -16,8 +16,9 @@ class MatchTests(TestCase):
             event=create_tournament(),
             applicant=captain,
             team=team,
-            status=Entry.Status.APPROVED,
         )
+        entry.status = Entry.Status.APPROVED
+        entry.save(actor=entry.event.organizer, update_fields=["status"])
         with self.assertRaises(IntegrityError), transaction.atomic():
             Match.objects.create(
                 home_entry=entry,
