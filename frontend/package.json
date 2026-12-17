@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test:integration": "npm run build && node --test tests/integration.test.js",
+    "test:integration": "vite build && node --test tests/integration.test.js",
     "preview": "vite preview"
   },
   "dependencies": {
