@@ -64,11 +64,12 @@ class SeedTests(TestCase):
                 self.assertTrue(entry.logs.last().reason)
 
     def test_repeat_seed_preserves_data(self):
-        match = Match.objects.get()
-        match.away_score = 1
-        match.save()
+        event = Event.objects.get(status=Event.Status.DRAFT)
+        event.capacity = 12
+        event.save()
         output = StringIO()
         call_command("seed", stdout=output)
         self.assertIn("Добавлено предметных записей: 0.", output.getvalue())
-        self.assertEqual(Match.objects.get().away_score, 1)
+        event.refresh_from_db()
+        self.assertEqual(event.capacity, 12)
         self.assertEqual(User.objects.count(), 6)

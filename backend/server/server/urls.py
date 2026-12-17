@@ -19,6 +19,10 @@ from django.urls import path
 
 from .views import health
 
+admin.site.site_header = "Старт · Администрирование"
+admin.site.site_title = "Старт"
+admin.site.index_title = "Управление соревнованиями"
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/health/', health, name='health'),

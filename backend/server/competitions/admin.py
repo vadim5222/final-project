@@ -3,14 +3,27 @@ from django.contrib import admin
 from .models import Match, PersonalResult
 
 
-class PersonalResultAdmin(admin.ModelAdmin):
+class ResultAdmin(admin.ModelAdmin):
+    def has_change_permission(self, request, obj=None):
+        return super().has_change_permission(request, obj) and not (obj and obj.is_published())
+
+    def has_delete_permission(self, request, obj=None):
+        return super().has_delete_permission(request, obj) and not (obj and obj.is_published())
+
+
+class PersonalResultAdmin(ResultAdmin):
+    list_select_related = ["entry__event", "entry__team", "entry__applicant"]
     list_display = ["entry", "place", "performance"]
     search_fields = ["entry__event__title", "entry__applicant__username", "performance"]
     list_filter = ["entry__event"]
     ordering = ["entry__event__title", "place"]
 
 
-class MatchAdmin(admin.ModelAdmin):
+class MatchAdmin(ResultAdmin):
+    list_select_related = [
+        "home_entry__event", "home_entry__team", "home_entry__applicant",
+        "away_entry__event", "away_entry__team", "away_entry__applicant",
+    ]
     list_display = ["id", "home_entry", "away_entry", "home_score", "away_score"]
     search_fields = ["home_entry__event__title", "home_entry__team__name", "away_entry__team__name"]
     list_filter = ["home_entry__event"]

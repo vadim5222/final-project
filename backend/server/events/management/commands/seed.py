@@ -37,7 +37,7 @@ def create_team(name, captain):
 def create_event(organizer, title, sport, venue, event_format, status, days, capacity):
     starts_at = timezone.localtime().replace(hour=10, minute=0, second=0, microsecond=0)
     starts_at += timedelta(days=days)
-    event, _ = Event.objects.get_or_create(
+    event, created = Event.objects.get_or_create(
         organizer=organizer,
         title=title,
         defaults={
@@ -50,7 +50,7 @@ def create_event(organizer, title, sport, venue, event_format, status, days, cap
             "deadline": starts_at - timedelta(days=1),
         },
     )
-    return event
+    return event, created
 
 
 def create_entry(event, applicant, status, team=None, reason=""):
@@ -98,10 +98,9 @@ class Command(BaseCommand):
         temp = create_team("Темп", anna)
         volna = create_team("Волна", ilya)
 
-
-        race = create_event(
+        race, new_race = create_event(
             organizer, "Забег на 5 км", running, stadium,
-            Event.Format.INDIVIDUAL, Event.Status.FINISHED, days=-10, capacity=30,
+            Event.Format.INDIVIDUAL, Event.Status.PUBLISHED, days=-10, capacity=30,
         )
         first = create_entry(race, anna, Entry.Status.APPROVED)
         second = create_entry(race, ilya, Entry.Status.APPROVED)
@@ -111,18 +110,24 @@ class Command(BaseCommand):
         PersonalResult.objects.get_or_create(
             entry=second, defaults={"place": 2, "performance": "00:22:40"}
         )
+        if new_race:
+            race.status = Event.Status.FINISHED
+            race.save(update_fields=["status"])
 
-        cup = create_event(
+        cup, new_cup = create_event(
             organizer, "Кубок техникума по волейболу", volleyball, hall,
-            Event.Format.TEAM, Event.Status.FINISHED, days=-5, capacity=2,
+            Event.Format.TEAM, Event.Status.PUBLISHED, days=-5, capacity=2,
         )
         home = create_entry(cup, anna, Entry.Status.APPROVED, team=temp)
         away = create_entry(cup, ilya, Entry.Status.APPROVED, team=volna)
         Match.objects.get_or_create(
             home_entry=home, away_entry=away, defaults={"home_score": 2, "away_score": 0}
         )
+        if new_cup:
+            cup.status = Event.Status.FINISHED
+            cup.save(update_fields=["status"])
 
-        qualifier = create_event(
+        qualifier, _ = create_event(
             organizer, "Отборочный забег на 1000 м", running, stadium,
             Event.Format.INDIVIDUAL, Event.Status.PUBLISHED, days=5, capacity=2,
         )
@@ -131,7 +136,7 @@ class Command(BaseCommand):
         create_entry(qualifier, oleg, Entry.Status.REJECTED, reason="Не подтверждён статус студента.")
         create_entry(qualifier, maria, Entry.Status.WITHDRAWN)
 
-        tournament = create_event(
+        tournament, _ = create_event(
             organizer, "Турнир первокурсников по волейболу", volleyball, hall,
             Event.Format.TEAM, Event.Status.PUBLISHED, days=10, capacity=4,
         )

@@ -1,5 +1,6 @@
 from django.conf import settings
-from django.db import models
+from django.core.exceptions import ValidationError
+from django.db import models, transaction
 
 
 class Sport(models.Model):
@@ -86,6 +87,33 @@ class Event(models.Model):
                 violation_error_message="Регистрация должна закончиться до старта.",
             ),
         ]
+
+    def clean(self):
+        if self.pk is None:
+            return
+        previous = Event.objects.filter(pk=self.pk).values("format", "status").first()
+        if not previous:
+            return
+        errors = {}
+        if previous["status"] == self.Status.FINISHED and self.status != self.Status.FINISHED:
+            errors["status"] = "Нельзя повторно открыть завершённое мероприятие."
+        if self.entries.exists():
+            if self.format != previous["format"]:
+                errors["format"] = "Нельзя менять формат мероприятия с заявками."
+            if self.status == self.Status.DRAFT:
+                errors["status"] = "Мероприятие с заявками нельзя вернуть в черновики."
+            if self.capacity is not None and self.capacity < self.approved_count():
+                errors["capacity"] = "Мест не может быть меньше, чем одобренных заявок."
+        if errors:
+            raise ValidationError(errors)
+
+    def approved_count(self):
+        return self.entries.filter(status=self.entries.model.Status.APPROVED).count()
+
+    @transaction.atomic
+    def save(self, **kwargs):
+        self.clean()
+        super().save(**kwargs)
 
     def __str__(self):
         return self.title

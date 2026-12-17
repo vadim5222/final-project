@@ -1,11 +1,57 @@
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 
 from entries.models import Entry
 from events.models import Event
 
 
-class PersonalResult(models.Model):
+class ResultQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValidationError("Изменяйте результаты по одному с проверкой протокола.")
+
+    def bulk_create(self, objs, *args, **kwargs):
+        raise ValidationError("Добавляйте результаты по одному с проверкой протокола.")
+
+    def delete(self):
+        with transaction.atomic():
+            if self.filter(**{self.model.event_status_path: Event.Status.FINISHED}).exists():
+                raise ValidationError("Опубликованный протокол нельзя удалять.")
+            return super().delete()
+
+    delete.queryset_only = True
+
+
+class Result(models.Model):
+    objects = ResultQuerySet.as_manager()
+
+    class Meta:
+        abstract = True
+
+    def is_published(self):
+        if self.pk is None:
+            return False
+        return type(self).objects.filter(
+            pk=self.pk, **{self.event_status_path: Event.Status.FINISHED}
+        ).exists()
+
+    def clean(self):
+        if self.is_published():
+            raise ValidationError("Опубликованный протокол нельзя изменять.")
+
+    @transaction.atomic
+    def save(self, **kwargs):
+        self.clean()
+        super().save(**kwargs)
+
+    @transaction.atomic
+    def delete(self, **kwargs):
+        if self.is_published():
+            raise ValidationError("Опубликованный протокол нельзя удалять.")
+        return super().delete(**kwargs)
+
+
+class PersonalResult(Result):
+    event_status_path = "entry__event__status"
     entry = models.OneToOneField(
         Entry,
         on_delete=models.PROTECT,
@@ -31,11 +77,26 @@ class PersonalResult(models.Model):
             ),
         ]
 
+    def clean(self):
+        super().clean()
+        entry = Entry.objects.select_related("event").filter(pk=self.entry_id).first()
+        if not entry:
+            return
+        event = entry.event
+        if event.status == Event.Status.FINISHED:
+            raise ValidationError({"entry": "Результаты мероприятия уже опубликованы."})
+        if event.format != Event.Format.INDIVIDUAL or entry.status != Entry.Status.APPROVED:
+            raise ValidationError({"entry": "Нужна одобренная заявка на личный старт."})
+        same_place = PersonalResult.objects.filter(entry__event=event, place=self.place)
+        if same_place.exclude(pk=self.pk).exists():
+            raise ValidationError({"place": "Это место уже занято в данном старте."})
+
     def __str__(self):
         return f"{self.entry} — {self.place} место"
 
 
-class Match(models.Model):
+class Match(Result):
+    event_status_path = "home_entry__event__status"
     APPROVED_TEAM_ENTRIES = {
         "status": Entry.Status.APPROVED,
         "event__format": Event.Format.TEAM,
@@ -70,14 +131,22 @@ class Match(models.Model):
         ]
 
     def clean(self):
-        try:
-            home = self.home_entry
-            away = self.away_entry
-        except Entry.DoesNotExist:
-            return  
+        super().clean()
+        entries = Entry.objects.select_related("event").in_bulk(
+            [self.home_entry_id, self.away_entry_id]
+        )
+        home, away = entries.get(self.home_entry_id), entries.get(self.away_entry_id)
+        if not home or not away:
+            return
 
         if home.event_id != away.event_id:
             raise ValidationError("Обе команды должны участвовать в одном турнире.")
+        if home.event.status == Event.Status.FINISHED:
+            raise ValidationError("Результаты турнира уже опубликованы.")
+        if home.event.format != Event.Format.TEAM or any(
+            entry.status != Entry.Status.APPROVED for entry in (home, away)
+        ):
+            raise ValidationError("Для матча нужны две одобренные командные заявки.")
 
     def __str__(self):
         score = f"{self.home_score}:{self.away_score}"
