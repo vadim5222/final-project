@@ -1,0 +1,88 @@
+Задание № 16. Прогон 17.12.2026
+Команды из корня проекта в Windows PowerShell
+
+Push-Location backend/server
+../.venv/Scripts/python.exe manage.py check
+../.venv/Scripts/python.exe manage.py test
+../.venv/Scripts/python.exe check_last_place.py
+Pop-Location
+
+System check identified no issues (0 silenced).
+Creating test database for alias 'default'...
+....................................................................
+----------------------------------------------------------------------
+Ran 68 tests in 7.837s
+
+OK
+Destroying test database for alias 'default'...
+Found 68 test(s).
+System check identified no issues (0 silenced).
+OK. Две заявки, одно место. Одно одобрение, один отказ в операции.
+Одобренная заявка имеет две записи истории, ожидающая — одну.
+
+npm.cmd --prefix frontend run test:integration
+
+npm notice run start-frontend@0.1.0 test:integration
+npm notice run vite build && node --test tests/integration.test.js
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 47 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.53 kB │ gzip:  0.36 kB
+dist/assets/index-CcMxPa7p.css   10.33 kB │ gzip:  3.06 kB
+dist/assets/index-CKO9En9x.js   300.49 kB │ gzip: 93.01 kB
+
+✓ built in 138ms
+✔ Пустая БД, затем заполнение каталога и двух страниц справочника (3417.0592ms)
+✔ Главная, командный формат, поиск и два фильтра, карточка, возврат к списку (266.4233ms)
+✔ Пагинация не теряет фильтры, новый поиск сбрасывает номер страницы (196.9253ms)
+Not Found: /api/events/999999/
+✔ Прямая ссылка, личный протокол, HTTP 404 и неизвестный маршрут (265.9538ms)
+✔ Остановка Django и восстановление каталога после online (573.8583ms)
+✔ Восстановление каталога по таймеру без события online (5605.1866ms)
+Unauthorized: /api/auth/login/
+✔ 401 при неверном пароле, вход через закрытый маршрут, история и выход (806.8223ms)
+Unauthorized: /api/auth/me/
+Unauthorized: /api/auth/me/
+Unauthorized: /api/auth/refresh/
+✔ Обновление JWT, защита ролей и выход при недействительном refresh (562.245ms)
+✔ Регистрация участника, автоматический вход и пустой кабинет (634.8062ms)
+Not Found: /api/events/18/
+✔ Организатор, возврат в редактор, проверка дат и сохранение черновика (512.828ms)
+✔ Администратор видит статистику, пользователей и справочники (389.8715ms)
+✔ Демонстрационные старты загружаются дважды без дублей (143.4766ms)
+✔ Площадка: пустой ввод, добавление, редактирование, отмена и удаление (539.0869ms)
+Conflict: /api/venues/1/
+Conflict: /api/venues/
+✔ Конфликт площадок сохраняет ввод, связанную площадку удалить нельзя (482.1873ms)
+Not Found: /api/events/5/
+✔ Редактирование и удаление черновика после подтверждения (710.4416ms)
+Bad Request: /api/events/
+✔ Сервер отклоняет удалённую площадку при создании старта, значения сохраняются (522.6465ms)
+✔ Публикация черновика открывает его гостю и блокирует редактор (509.4279ms)
+Conflict: /api/events/19/entries/
+✔ Заявка → решение организатора → повторный вход участника и история (1460.8017ms)
+✔ Отказ без причины блокируется, причина видна после повторного входа (1436.2519ms)
+Forbidden: /api/entries/6/withdraw/
+Forbidden: /api/entries/6/approve/
+Forbidden: /api/entries/6/reject/
+Forbidden: /api/entries/6/history/
+✔ Чужому участнику запрещены отзыв, решение и история даже по прямому URL (804.8566ms)
+✔ Создание команды, командная заявка, отзыв и запрет повтора (637.8644ms)
+✔ Последнее место занимает только одобренная заявка (554.4398ms)
+Conflict: /api/events/20/finish/
+Conflict: /api/entries/10/result/
+✔ Личный протокол: неполные данные, занятое место, исправление, публикация (631.6366ms)
+✔ Командный протокол: две разные команды, счёт, изменение и публикация (611.5256ms)
+✔ Администратор добавляет вид спорта и назначает организатора через интерфейс (815.8174ms)
+Forbidden: /api/events/
+✔ DRF возвращает 403, если администратор отозвал роль в открытом сеансе (728.5169ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25656.5453
