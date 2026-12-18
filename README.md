@@ -26,6 +26,16 @@
 - `frontend` — React, React Router и Vite. Запросы к серверу проходят через `src/api/client.js`. Внизу страницы можно повторить проверку подключения.
 - В режиме разработки сервер принимает запросы на порту 8000, клиент — 5173. CORS разрешён для заданных источников только на путях `/api/`.
 
+## Запуск через Docker Compose
+
+Укажите действующие настройки PostgreSQL и `DJANGO_SECRET_KEY` в `backend/.env`. Если PostgreSQL запущена на Windows, задайте `DB_HOST=host.docker.internal`.
+
+```powershell
+docker compose up -d --build
+```
+
+Откройте [сайт](http://localhost/), [проверку API](http://localhost/api/health/) или [Django Admin](http://localhost/admin/). Страница управления React открывается по адресу `/admin` без завершающего слеша. Nginx доступен на локальном порту 80, а порты React и Django доступны внутри сети Compose.
+
 ## Первый запуск в Windows PowerShell
 
 Проверенные версии — Python 3.14.7, Node.js 24.21.0 и npm 12.2.3. Команды каждого блока выполняются из корня репозитория. Активация виртуального окружения не требуется.

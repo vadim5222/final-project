@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "start":"npm run dev",
+    "start": "npm run dev",
     "build": "vite build",
     "test:integration": "vite build && node --test tests/integration.test.js",
     "preview": "vite preview"

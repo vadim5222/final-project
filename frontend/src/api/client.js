@@ -1,4 +1,4 @@
-const base = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api').replace(/\/$/, '')
+export const apiBase = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api').replace(/\/$/, '')
 const storage = window.sessionStorage
 let refreshing = null
 
@@ -19,7 +19,7 @@ async function send(path, body, access, signal, method) {
   const timeout = AbortSignal.timeout(10000)
   let response
   try {
-    response = await fetch(base + '/' + path, {
+    response = await fetch(apiBase + '/' + path, {
       method: method || (body ? 'POST' : 'GET'),
       headers,
       body: JSON.stringify(body),
