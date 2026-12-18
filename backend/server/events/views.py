@@ -29,6 +29,11 @@ class SportList(generics.ListCreateAPIView):
         return self.create(request, *args, **kwargs)
 
 
+class SportDelete(generics.DestroyAPIView):
+    queryset = Sport.objects.all()
+    serializer = SportSerializer
+
+
 class CatalogViewSet(viewsets.ModelViewSet):
     lookup_value_converter = "int"
 

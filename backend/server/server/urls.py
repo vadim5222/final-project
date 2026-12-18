@@ -37,6 +37,7 @@ api = [
     path("matches/<int:pk>/", competitions.MatchDetail.as_view(), name="match-detail"),
     path("events/<int:pk>/finish/", competitions.FinishEvent.as_view(), name="event-finish"),
     path("events/<int:pk>/results/", competitions.EventResults.as_view(), name="event-results"),
+    path('sports/<int:pk>/', events.SportDelete.as_view(), name='sports-delete'),
     *router.urls,
 ]
 for action, target in [

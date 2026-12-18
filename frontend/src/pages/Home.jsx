@@ -9,7 +9,7 @@ export default function Home() {
   return (
     <>
       <section className="hero">
-        <img src="/sprinter.png" alt="" width="1536" height="1024" />
+        <img src="/jude.png" alt="" width="1536" height="1024" />
         <div>
           <p className="eyebrow">Календарь соревнований</p>
           <h1>Найди свой<br />старт<span>.</span></h1>

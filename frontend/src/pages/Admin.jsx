@@ -8,6 +8,8 @@ import { NameForm, ActionError } from '../components/Forms'
 import useAction from '../hooks/useAction'
 import { useSession } from '../hooks/useSession'
 import { roles } from '../labels'
+import Sports from '../components/Sports'
+import { useState } from 'react'
 
 function UserRole({ user, reload }) {
   const action = useAction()
@@ -39,7 +41,8 @@ export default function Admin() {
   const page = params.get('page') || '1'
   const stats = useData('stats/')
   const users = useData('users/?page=' + encodeURIComponent(page))
-  const sports = useData('sports/', true)
+
+  const [viewForm, setViewForm] = useState(false)
 
   return (
     <>
@@ -59,14 +62,7 @@ export default function Admin() {
         <Pagination data={users.data} />
       </section>
       <Venues />
-      <section>
-        <div className="section-head">
-          <h2>Виды спорта</h2>
-          <NameForm label="Добавить вид спорта" path="sports/" onSave={sports.reload} />
-        </div>
-        <Feedback query={sports} />
-        {sports.data && <p>{sports.data.map(s => s.name).join(' · ') || 'Справочник пуст.'}</p>}
-      </section>
+      <Sports/>
     </>
   )
 }
