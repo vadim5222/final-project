@@ -15,7 +15,6 @@ const Sports = () => {
     const [viewForm, setViewForm] = useState(false)
 
     function saved(){
-        setEditing(null)
         sports.reload()
     }
 
