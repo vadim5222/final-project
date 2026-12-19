@@ -5,7 +5,7 @@ export default function Home() {
     <section className="hero">
       <div className="hero-content">
         <h1>Запись в спортивные секции</h1>
-        <p>Найдите спортивную секцию, сравните расписание групп и проверьте наличие свободных мест.</p>
+        <p>Найдите спортивную секцию, сравните расписание групп и подайте заявку тренеру.</p>
         <Link className="button button-primary" to="/sections">Смотреть секции <span aria-hidden="true">→</span></Link>
       </div>
       <aside className="hero-aside" aria-labelledby="process-title">

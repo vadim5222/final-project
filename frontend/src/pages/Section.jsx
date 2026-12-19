@@ -1,15 +1,46 @@
 import { useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { request } from '../api/client'
+import { EnrollmentStatus } from '../components/Enrollments'
 import { Empty, Problem, Resource } from '../components/Feedback'
+import { FormError } from '../components/FormField'
 import Pagination from '../components/Pagination'
 import useData from '../hooks/useData'
+import { useSession } from '../hooks/useSession'
+import useSubmit from '../hooks/useSubmit'
+import { useToast } from '../hooks/useToasts'
 import { formatDate, formatDateTime, levels, positiveId, weekdays } from '../labels'
 
-function GroupCard({ group }) {
+function GroupCard({ group, enrollment, ownLoaded, refresh }) {
   const [opened, setOpened] = useState(false)
+  const [submitted, setSubmitted] = useState(null)
   const schedule = useData(opened ? `groups/${group.id}/schedule/` : null)
+  const { user, id } = useSession()
+  const location = useLocation()
+  const notify = useToast()
+  const { busy, error, submit } = useSubmit()
   const open = group.is_open && new Date(group.enrollment_deadline).getTime() > Date.now()
   const state = !open ? 'Набор закрыт' : group.spots_available ? 'Набор открыт' : 'Мест нет'
+  const available = open && group.spots_available > 0
+  const own = enrollment ?? submitted
+
+  function apply(event) {
+    event.preventDefault()
+    submit(async signal => {
+      try {
+        const result = await request(`groups/${group.id}/apply/`, {
+          method: 'POST', body: {}, authenticated: true, signal,
+        })
+        signal.throwIfAborted()
+        setSubmitted(result)
+        notify('Заявка отправлена тренеру.')
+        refresh()
+      } catch (problem) {
+        if (problem.status === 409) refresh()
+        throw problem
+      }
+    })
+  }
 
   return (
     <article className="panel group-card">
@@ -36,6 +67,25 @@ function GroupCard({ group }) {
           ) : <p className="muted">Тренировки ещё не добавлены.</p>}
         </Resource>
       </details>
+      {user?.role === 'participant' && (
+        <div className="group-actions">
+          <FormError error={error} />
+          {own ? (
+            <div className="form-actions">
+              <EnrollmentStatus status={own.status} />
+              <Link className="button button-outline" to={`/enrollments?record=${own.id}`}>Открыть заявку</Link>
+            </div>
+          ) : available && ownLoaded ? (
+            <form onSubmit={apply}>
+              <button type="submit" className="button button-primary" disabled={busy}>
+                {busy ? 'Отправляем…' : 'Подать заявку'}
+              </button>
+            </form>
+          ) : null}
+        </div>
+      )}
+      {!id && available && <Link className="button button-outline group-login" to="/auth"
+        state={{ from: location.pathname + location.search }}>Войти для записи</Link>}
     </article>
   )
 }
@@ -44,13 +94,25 @@ function Groups({ section }) {
   const [params, setParams] = useSearchParams()
   const page = positiveId(params.get('page')) || 1
   const groups = useData(`groups/?section=${section}&page=${page}`)
+  const { user } = useSession()
+  const own = useData(user?.role === 'participant' ? 'enrollments/' : null,
+    { authenticated: true, allPages: true })
+  const enrollments = new Map(own.data?.map(record => [record.group.id, record]))
+
+  function refresh() {
+    own.reload()
+    groups.reload()
+  }
+
   return (
     <div className="page-stack">
       <h2 className="section-title">Тренировочные группы</h2>
+      {own.error && <Problem error={own.error} onRetry={own.reload} busy={own.loading} />}
       <Resource resource={groups} pending="Загружаем группы…">
         {data => data.results.length ? (
           <>
-            <div className="group-grid">{data.results.map(group => <GroupCard key={group.id} group={group} />)}</div>
+            <div className="group-grid">{data.results.map(group => <GroupCard key={group.id} group={group}
+              enrollment={enrollments.get(group.id)} ownLoaded={own.data !== null} refresh={refresh} />)}</div>
             <Pagination data={data} page={page} onChange={number => setParams(number === 1 ? {} : { page: number })}
               label="Страницы групп" />
           </>

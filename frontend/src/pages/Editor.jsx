@@ -1,69 +1,42 @@
-import { Link, useNavigate } from 'react-router-dom'
-import { request } from '../api/client'
-import { Empty, Resource } from '../components/Feedback'
-import FormField, { errorText } from '../components/FormField'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { Problem, Resource } from '../components/Feedback'
+import { GroupForm, SectionForm } from '../components/ManagementForms'
+import ScheduleEditor from '../components/ScheduleEditor'
 import useData from '../hooks/useData'
-import useSubmit from '../hooks/useSubmit'
-import { useToast } from '../hooks/useToasts'
+import { positiveId } from '../labels'
 
 export default function Editor() {
-  const sports = useData('sports/', { allPages: true })
-  const { busy, error, submit } = useSubmit()
-  const navigate = useNavigate()
-  const notify = useToast()
+  const [params] = useSearchParams()
+  const { state } = useLocation()
+  const kind = params.get('kind') || 'section'
+  const group = kind === 'group'
+  const model = group ? 'groups' : 'sections'
+  const titles = group ? { create: 'Новая группа', edit: 'Изменить группу' }
+    : { create: 'Новая секция', edit: 'Изменить секцию' }
+  const id = positiveId(params.get('id'))
+  const record = useData(id ? `${model}/${id}/` : null, { authenticated: true })
+  const back = '/management' + (state?.managementSearch ?? (group ? '?tab=groups' : ''))
 
-  function createSection(event) {
-    event.preventDefault()
-    const fields = new FormData(event.currentTarget)
-    const body = {
-      name: fields.get('name').trim(),
-      sport: Number(fields.get('sport')),
-      description: fields.get('description').trim(),
-      is_published: fields.has('is_published'),
-    }
-    submit(async signal => {
-      await request('sections/', { method: 'POST', body, authenticated: true, signal })
-      signal.throwIfAborted()
-      notify('Секция добавлена.')
-      navigate('/management', { replace: true })
-    })
+  if ((params.has('id') && !id) || !['group', 'section'].includes(kind)) {
+    return <><Link className="back-link" to="/management">← К управлению</Link><Problem error={{ status: 404 }} /></>
+  }
+
+  function form(item) {
+    return (
+      <>
+        <section className="panel editor-panel">
+          <Link className="back-link" to={back}>← К управлению</Link>
+          <h1>{item ? titles.edit : titles.create}</h1>
+          {group ? <GroupForm record={item} back={back} /> : <SectionForm record={item} back={back} />}
+        </section>
+        {group && item && <ScheduleEditor group={item.id} />}
+      </>
+    )
   }
 
   return (
-    <section className="panel editor-panel">
-      <Link className="back-link" to="/management">← К управлению</Link>
-      <h1>Новая секция</h1>
-      <Resource resource={sports} pending="Загружаем виды спорта…">
-        {items => items.length ? (
-          <form className="form" onSubmit={createSection}>
-            {error && <div className="form-error" role="alert">
-              <p>{error.message}</p>
-              {errorText(error, 'non_field_errors') && <p>{errorText(error, 'non_field_errors')}</p>}
-            </div>}
-            <FormField label="Название" error={errorText(error, 'name')}>
-              <input name="name" required maxLength={120} />
-            </FormField>
-            <FormField label="Вид спорта" error={errorText(error, 'sport')}>
-              <select name="sport" defaultValue="" required>
-                <option value="" disabled>Выберите вид спорта</option>
-                {items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-              </select>
-            </FormField>
-            <FormField label="Описание" error={errorText(error, 'description')}>
-              <textarea name="description" rows={4} />
-            </FormField>
-            <label className="checkbox-field">
-              <input type="checkbox" name="is_published" /> Опубликовать в каталоге
-            </label>
-            <div className="form-actions">
-              <button type="submit" className="button button-primary" disabled={busy}>{busy ? 'Сохраняем…' : 'Сохранить секцию'}</button>
-              <Link className="button button-outline" to="/management">Отмена</Link>
-            </div>
-          </form>
-        ) : <Empty title="Справочник видов спорта пуст">
-          <p>Добавьте вид спорта в Django Admin, чтобы создать секцию.</p>
-        </Empty>}
-      </Resource>
-    </section>
+    <div className="page-stack" key={model + (id || '')}>
+      {id ? <Resource resource={record} pending="Загружаем данные для редактирования…">{form}</Resource> : form(null)}
+    </div>
   )
 }

@@ -2,7 +2,19 @@ import { cloneElement, useId } from 'react'
 
 export function errorText(error, name) {
   const field = error?.fields?.[name]
-  return Array.isArray(field) ? field.join(' ') : field
+  if (Array.isArray(field)) return field.filter(value => typeof value === 'string').join(' ')
+  return typeof field === 'string' ? field : ''
+}
+
+export function FormError({ error }) {
+  if (!error) return null
+  const extra = errorText(error, 'non_field_errors')
+  return (
+    <div className="form-error" role="alert">
+      <p>{error.message}</p>
+      {extra && <p>{extra}</p>}
+    </div>
+  )
 }
 
 export default function FormField({ label, error, children }) {

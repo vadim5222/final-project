@@ -46,6 +46,7 @@ class EnrollmentAPITests(GroupTestCase):
         row = created.json()
         self.assertEqual(row["participant"]["id"], self.participant.pk)
         self.assertEqual(row["status"], "pending")
+        self.assertEqual(row["group"]["starts_on"], self.group.starts_on.isoformat())
         pk = row["id"]
         decision = reverse("enrollment-decision", args=[pk])
         self.assertEqual(self.client.post(decision, {"action": "approve"}, format="json").status_code, 403)

@@ -12,7 +12,7 @@ class GroupSummarySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = TrainingGroup
-        fields = ["id", "name", "section_name"]
+        fields = ["id", "name", "section_name", "starts_on"]
         read_only_fields = fields
 
 

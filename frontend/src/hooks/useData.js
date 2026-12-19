@@ -24,7 +24,10 @@ export default function useData(path, { authenticated = false, allPages = false,
       },
       error => {
         if (!controller.signal.aborted) {
-          setResult(previous => ({ ...previous, key, error, loading: false }))
+          setResult(previous => ({
+            key, error, loading: false,
+            data: [401, 403, 404].includes(error.status) ? null : previous?.data ?? null,
+          }))
         }
       },
     )

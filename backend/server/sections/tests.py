@@ -187,6 +187,24 @@ class CatalogAdminTests(GroupTestCase):
 
 @override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
 class SeedTests(TestCase):
+    def test_seed_workflow_reuses_active_season_and_keeps_confirmed_application(self):
+        from .management.commands.seed_workflow import GROUP_NAME, SECTION_NAME
+
+        call_command("seed_workflow", stdout=StringIO())
+        group = TrainingGroup.objects.get(section__name=SECTION_NAME, name=GROUP_NAME)
+        self.assertEqual(group.spots_available, 1)
+        self.assertEqual(group.slots.count(), 2)
+        enrollment = group.enrollments.get()
+        self.assertEqual(enrollment.participant.username, "forma_demo_maksim")
+        self.assertEqual(enrollment.status, Enrollment.Status.PENDING)
+        enrollment.status = Enrollment.Status.APPROVED
+        enrollment.save(actor=group.coach, update_fields=["status"])
+
+        call_command("seed_workflow", stdout=StringIO())
+        self.assertEqual(TrainingGroup.objects.filter(section=group.section).count(), 1)
+        self.assertEqual(group.spots_available, 0)
+        self.assertEqual(group.enrollments.get().logs.count(), 2)
+
     def test_seed_creates_demo_roles_and_keeps_existing_data_on_retry(self):
         call_command("seed", stdout=StringIO())
         models = [Sport, Venue, Section, TrainingGroup, ScheduleSlot, Enrollment, EnrollmentLog]

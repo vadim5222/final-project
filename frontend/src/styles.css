@@ -252,6 +252,8 @@ h2 { letter-spacing: -.025em; }
 .schedule .problem, .record-detail .problem { margin-top: 12px; }
 
 .form { display: grid; gap: 16px; }
+.form-fields { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 16px; }
+.field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .form > .button { justify-self: start; }
 .field { display: grid; align-content: start; gap: 6px; min-width: 0; }
 .field > span, .checkbox-field { font-size: .89rem; font-weight: 650; }
@@ -280,6 +282,43 @@ h2 { letter-spacing: -.025em; }
 .editor-panel .back-link { display: inline-block; margin-bottom: 17px; }
 .auth-switch { margin: 19px 0 0; }
 .standalone-filter { width: min(100%, 290px); }
+.schedule-editor h2 { margin-bottom: 16px; }
+.schedule-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto;
+  gap: 8px;
+  align-items: end;
+}
+.list-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 18px; }
+.group-actions, .record-actions { display: grid; gap: 10px; margin-top: 15px; }
+.group-actions:empty { display: none; }
+.group-actions .form-actions { align-items: center; }
+.group-login { margin-top: 14px; }
+.record-actions > .button { justify-self: start; }
+.table-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.text-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+  font-weight: 630;
+}
+.delete-action { color: var(--danger); }
+.button-danger { background: #8c361f; border-color: #8c361f; color: #fff; }
+.button-danger:hover:not(:disabled) { background: #742d1c; }
+.confirm-dialog {
+  width: min(480px, calc(100% - 32px));
+  max-width: 100%;
+  padding: 23px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  color: inherit;
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.confirm-dialog::backdrop { background: #14211978; }
+.confirm-dialog p { margin: 8px 0 0; color: var(--muted); }
 
 .data-table {
   width: 100%;
@@ -349,6 +388,7 @@ h2 { letter-spacing: -.025em; }
   .page-stack { gap: 16px; }
   .card-grid, .group-grid { grid-template-columns: 1fr; gap: 11px; }
   .statistics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .field-grid, .schedule-fields { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .data-table, .data-table tbody, .data-table tr { display: block; }
   .data-table thead {
     position: absolute;

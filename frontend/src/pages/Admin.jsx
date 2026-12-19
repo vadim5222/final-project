@@ -1,8 +1,12 @@
-import { Link, useSearchParams } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { request } from '../api/client'
+import ConfirmAction from '../components/ConfirmAction'
 import DataTable from '../components/DataTable'
 import { Empty, Resource } from '../components/Feedback'
 import Pagination from '../components/Pagination'
 import useData from '../hooks/useData'
+import { useToast } from '../hooks/useToasts'
 import { levels, positiveId, roleLabels } from '../labels'
 
 const tabs = {
@@ -51,8 +55,7 @@ const tabs = {
   },
 }
 
-function Statistics() {
-  const statistics = useData('stats/', { authenticated: true })
+function Statistics({ statistics }) {
   return (
     <Resource resource={statistics} pending="Загружаем статистику…">
       {data => (
@@ -69,12 +72,27 @@ function Statistics() {
 
 export default function Admin() {
   const [params, setParams] = useSearchParams()
+  const { search } = useLocation()
+  const [removing, setRemoving] = useState(null)
+  const notify = useToast()
   const requested = params.get('tab')
   const selected = Object.hasOwn(tabs, requested) ? requested : 'sections'
   const tab = tabs[selected]
   const page = positiveId(params.get('page')) || 1
   const separator = tab.path.endsWith('?') ? '' : '&'
   const data = useData(tab.path + separator + 'page=' + page, { authenticated: true })
+  const statistics = useData('stats/', { authenticated: true })
+  const editable = selected === 'sections' || selected === 'groups'
+  const group = selected === 'groups'
+  const subject = group ? 'группу' : 'секцию'
+  const editorState = { managementSearch: search }
+
+  function editor(id) {
+    const query = new URLSearchParams()
+    if (group) query.set('kind', 'group')
+    if (id) query.set('id', id)
+    return '/management/editor' + (query.size ? '?' + query.toString() : '')
+  }
 
   function pageParams(value) {
     const result = new URLSearchParams()
@@ -83,13 +101,32 @@ export default function Admin() {
     setParams(result)
   }
 
+  async function remove(signal) {
+    await request(`${removing.model}/${removing.id}/`, { method: 'DELETE', authenticated: true, signal })
+    signal.throwIfAborted()
+    notify(removing.model === 'groups' ? 'Группа удалена.' : 'Секция удалена.')
+    setRemoving(null)
+    statistics.reload()
+    if (selected === removing.model && page > 1 && data.data?.results.length === 1) pageParams(page - 1)
+    else data.reload()
+  }
+
+  const columns = editable ? [...tab.columns, {
+    label: 'Действия',
+    render: row => <div className="table-actions">
+      <Link to={editor(row.id)} state={editorState} aria-label={`Изменить «${row.name}»`}>Изменить</Link>
+      <button type="button" className="text-button delete-action" aria-label={`Удалить «${row.name}»`}
+        onClick={() => setRemoving({ id: row.id, name: row.name, model: selected, subject })}>Удалить</button>
+    </div>,
+  }] : tab.columns
+
   return (
     <section className="page-stack">
       <header className="page-heading heading-with-action">
         <div><h1>Управление секциями</h1><p>Каталог, тренировочные группы, справочники и пользователи.</p></div>
-        <Link className="button button-primary" to="/management/editor">Добавить секцию</Link>
+        {editable && <Link className="button button-primary" to={editor()} state={editorState}>Добавить {subject}</Link>}
       </header>
-      <Statistics />
+      <Statistics statistics={statistics} />
       <nav className="management-tabs" aria-label="Разделы управления">
         {Object.entries(tabs).map(([name, item]) => <Link key={name}
           to={name === 'sections' ? '/management' : '?tab=' + name}
@@ -98,11 +135,15 @@ export default function Admin() {
       <Resource resource={data} pending={`Загружаем раздел «${tab.label}»…`}>
         {result => result.results.length ? (
           <>
-            <DataTable label={tab.label} columns={tab.columns} rows={result.results} />
+            <DataTable label={tab.label} columns={columns} rows={result.results} />
             <Pagination data={result} page={page} onChange={pageParams} label="Страницы раздела управления" />
           </>
         ) : <Empty title="В этом разделе пока нет записей" />}
       </Resource>
+      {removing && <ConfirmAction title={`Удалить ${removing.subject}?`} confirmText="Удалить"
+        onClose={() => setRemoving(null)} onConfirm={remove}>
+        Удалить «{removing.name}» из каталога?
+      </ConfirmAction>}
     </section>
   )
 }

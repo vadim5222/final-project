@@ -23,5 +23,5 @@ export default function useSubmit() {
     }
   }
 
-  return { busy, error, submit }
+  return { busy, error, submit, clearError: () => setError(null) }
 }
