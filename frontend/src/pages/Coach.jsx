@@ -1,8 +1,13 @@
+import Enrollments from '../components/Enrollments'
+
 export default function Coach() {
   return (
-    <section className="preview">
-      <h1>Очередь тренера</h1>
-      <p>Тренер будет рассматривать заявки в назначенные ему группы на этом экране.</p>
+    <section className="page-stack">
+      <header className="page-heading">
+        <h1>Очередь тренера</h1>
+        <p>Заявки участников в ваши тренировочные группы.</p>
+      </header>
+      <Enrollments coach />
     </section>
   )
 }
