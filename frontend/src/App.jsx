@@ -1,88 +1,59 @@
-import { useEffect } from 'react'
-import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Route, Routes } from 'react-router-dom'
 import ApiStatus from './components/ApiStatus'
-import { Problem } from './components/Feedback'
-import { SessionProvider, useSession } from './hooks/useSession'
-import { roles } from './labels'
 import Admin from './pages/Admin'
 import Auth from './pages/Auth'
 import Catalog from './pages/Catalog'
+import Coach from './pages/Coach'
 import Editor from './pages/Editor'
-import EventDetails from './pages/EventDetails'
 import Home from './pages/Home'
-import Manage from './pages/Manage'
-import Organizer from './pages/Organizer'
 import Profile from './pages/Profile'
-
-function Header() {
-  const { user, logout } = useSession()
-  const navigate = useNavigate()
-
-  function exit() {
-    logout()
-    navigate('/')
-  }
-
-  return (
-    <header className="container">
-      <Link to="/" className="brand" aria-label="Старт, главная">
-        <img src="/start.svg" alt="" width="42" height="32" />Старт
-      </Link>
-      <nav aria-label="Разделы">
-        <NavLink to="/">Главная</NavLink>
-        <NavLink to="/events">Соревнования</NavLink>
-        {!user && <Link to="/auth">Мой кабинет</Link>}
-        {user?.role === 'participant' && <NavLink to="/profile">Мой кабинет</NavLink>}
-        {user && user.role !== 'participant' && <NavLink to="/organizer">Мои старты</NavLink>}
-        {user?.role === 'admin' && <NavLink to="/admin">Управление</NavLink>}
-      </nav>
-      {user ? (
-        <div className="account">
-          <div><strong>{user.username}</strong><small>{roles[user.role]}</small></div>
-          <button className="button outline" onClick={exit}>Выйти</button>
-        </div>
-      ) : <Link className="button outline" to="/auth">Войти <span aria-hidden="true">↗</span></Link>}
-    </header>
-  )
-}
-
-function Private({ allowed, children }) {
-  const { user } = useSession()
-  const location = useLocation()
-  if (!user) return <Navigate to="/auth" replace state={{ from: location.pathname + location.search }} />
-  if (!allowed.includes(user.role)) {
-    return <Problem status={403} message="У вашей роли нет доступа к этому разделу." />
-  }
-  return children
-}
-
-const managers = ['organizer', 'admin']
+import Section from './pages/Section'
 
 export default function App() {
-  const { pathname, search } = useLocation()
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname, search])
-
   return (
-    <SessionProvider>
-      <Header />
-      <main className="container">
+    <div className="layout">
+      <header className="masthead">
+        <div className="container masthead-inner">
+          <Link className="brand" to="/" aria-label="Форма, главная">
+            <span className="brand-mark" aria-hidden="true">Ф</span>
+            Форма
+          </Link>
+          <nav className="navigation" aria-label="Основная навигация">
+            <NavLink to="/sections">Секции</NavLink>
+            <NavLink to="/enrollments">Мои записи</NavLink>
+          </nav>
+          <NavLink className="button button-outline" to="/auth">Войти</NavLink>
+        </div>
+      </header>
+
+      <main className="container content">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/sections" element={<Catalog />} />
+          <Route path="/sections/:id" element={<Section />} />
           <Route path="/auth" element={<Auth />} />
-          <Route path="/events" element={<Catalog />} />
-          <Route path="/events/:id" element={<EventDetails />} />
-          <Route path="/events/:id/manage" element={<Private allowed={managers}><Manage /></Private>} />
-          <Route path="/profile" element={<Private allowed={['participant']}><Profile /></Private>} />
-          <Route path="/organizer" element={<Private allowed={managers}><Organizer /></Private>} />
-          <Route path="/organizer/editor" element={<Private allowed={managers}><Editor /></Private>} />
-          <Route path="/admin" element={<Private allowed={['admin']}><Admin /></Private>} />
-          <Route path="*" element={<Problem status={404} message="Проверьте адрес страницы." />} />
+          <Route path="/enrollments" element={<Profile />} />
+          <Route path="/coach" element={<Coach />} />
+          <Route path="/management" element={<Admin />} />
+          <Route path="/management/editor" element={<Editor />} />
+          <Route path="*" element={
+            <section className="preview">
+              <h1>Страница не найдена</h1>
+              <Link to="/">Вернуться на главную</Link>
+            </section>
+          } />
         </Routes>
       </main>
-      <footer className="container">
-        <span>Старт · Спортивные соревнования</span>
-        <ApiStatus />
+
+      <footer className="site-footer">
+        <div className="container footer-inner">
+          <nav className="footer-nav" aria-label="Рабочие разделы">
+            <NavLink to="/coach">Тренерам</NavLink>
+            <NavLink to="/management">Управление</NavLink>
+          </nav>
+          <ApiStatus />
+        </div>
       </footer>
-    </SessionProvider>
+    </div>
   )
 }
