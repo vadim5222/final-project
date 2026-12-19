@@ -1,0 +1,103 @@
+$ python backend/server/manage.py check
+System check identified no issues (0 silenced).
+
+$ python backend/server/manage.py makemigrations --check --dry-run
+No changes detected
+
+$ python backend/server/manage.py test accounts sections enrollments server --verbosity 2
+Found 59 test(s).
+Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+
+Operations to perform:
+  Synchronize unmigrated apps: corsheaders, messages, rest_framework, staticfiles
+  Apply all migrations: admin, auth, contenttypes, enrollments, sections, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying sections.0001_initial... OK
+  Applying enrollments.0001_initial... OK
+  Applying sessions.0001_initial... OK
+System check identified no issues (0 silenced).
+test_expired_access_and_wrong_token_types_are_rejected (accounts.test_api.AuthenticationTests.test_expired_access_and_wrong_token_types_are_rejected) ... ok
+test_password_spaces_are_preserved_and_inactive_accounts_cannot_refresh (accounts.test_api.AuthenticationTests.test_password_spaces_are_preserved_and_inactive_accounts_cannot_refresh) ... ok
+test_refresh_for_deleted_user_returns_401 (accounts.test_api.AuthenticationTests.test_refresh_for_deleted_user_returns_401) ... ok
+test_registration_login_refresh_and_profile (accounts.test_api.AuthenticationTests.test_registration_login_refresh_and_profile) ... ok
+test_registration_rejects_role_password_and_duplicate_username (accounts.test_api.AuthenticationTests.test_registration_rejects_role_password_and_duplicate_username) ... ok
+test_wrong_password_and_missing_credentials_return_expected_errors (accounts.test_api.AuthenticationTests.test_wrong_password_and_missing_credentials_return_expected_errors) ... ok
+test_assigned_coach_and_superuser_roles_are_protected (accounts.test_api.UserRoleTests.test_assigned_coach_and_superuser_roles_are_protected) ... ok
+test_non_admin_cannot_list_or_assign_roles (accounts.test_api.UserRoleTests.test_non_admin_cannot_list_or_assign_roles) ... ok
+test_role_changes_are_applied_to_an_already_issued_access_token (accounts.test_api.UserRoleTests.test_role_changes_are_applied_to_an_already_issued_access_token) ... ok
+test_catalog_combines_unicode_search_and_two_filters (sections.test_api.CatalogAPITests.test_catalog_combines_unicode_search_and_two_filters) ... ok
+test_catalog_paginates_and_orders_by_name_or_next_season (sections.test_api.CatalogAPITests.test_catalog_paginates_and_orders_by_name_or_next_season) ... ok
+test_group_crud_and_derived_fields (sections.test_api.CatalogAPITests.test_group_crud_and_derived_fields) ... ok
+test_group_list_has_constant_query_count (sections.test_api.CatalogAPITests.test_group_list_has_constant_query_count) ... ok
+test_invalid_queries_dates_and_protected_delete_return_json_errors (sections.test_api.CatalogAPITests.test_invalid_queries_dates_and_protected_delete_return_json_errors) ... ok
+test_public_can_read_but_only_admin_can_write_and_see_drafts (sections.test_api.CatalogAPITests.test_public_can_read_but_only_admin_can_write_and_see_drafts) ... ok
+test_reducing_capacity_below_confirmed_returns_conflict (sections.test_api.CatalogAPITests.test_reducing_capacity_below_confirmed_returns_conflict) ... ok
+test_schedule_replacement_is_validated_and_publicly_readable (sections.test_api.CatalogAPITests.test_schedule_replacement_is_validated_and_publicly_readable) ... ok
+test_section_crud_returns_nested_sport_and_deletes_unused_section (sections.test_api.CatalogAPITests.test_section_crud_returns_nested_sport_and_deletes_unused_section) ... ok
+test_admin_displays_protected_section_instead_of_deleting_it (sections.tests.CatalogAdminTests.test_admin_displays_protected_section_instead_of_deleting_it) ... ok
+test_direct_group_edit_rejects_participant_as_coach_and_zero_capacity (sections.tests.CatalogAdminTests.test_direct_group_edit_rejects_participant_as_coach_and_zero_capacity) ... ok
+test_valid_schedule_is_saved_and_invalid_time_range_remains_unsaved (sections.tests.CatalogAdminTests.test_valid_schedule_is_saved_and_invalid_time_range_remains_unsaved) ... ok
+test_duplicate_section_for_same_sport_is_rejected_by_database (sections.tests.CatalogModelTests.test_duplicate_section_for_same_sport_is_rejected_by_database) ... ok
+test_end_date_cannot_precede_start_date (sections.tests.CatalogModelTests.test_end_date_cannot_precede_start_date) ... ok
+test_group_name_can_repeat_in_another_season_only (sections.tests.CatalogModelTests.test_group_name_can_repeat_in_another_season_only) ... ok
+test_group_serialization_reads_list_and_availability_in_one_query (sections.tests.CatalogModelTests.test_group_serialization_reads_list_and_availability_in_one_query) ... ok
+test_intake_deadline_is_compared_to_season_start_in_moscow (sections.tests.CatalogModelTests.test_intake_deadline_is_compared_to_season_start_in_moscow) ... ok
+test_participant_cannot_be_assigned_as_coach (sections.tests.CatalogModelTests.test_participant_cannot_be_assigned_as_coach) ... ok
+test_referenced_records_are_protected_and_unused_group_removes_its_slots (sections.tests.CatalogModelTests.test_referenced_records_are_protected_and_unused_group_removes_its_slots) ... ok
+test_reverse_relationships_connect_group_to_catalog_and_coach (sections.tests.CatalogModelTests.test_reverse_relationships_connect_group_to_catalog_and_coach) ... ok
+test_schedule_composite_unique_is_enforced_by_database (sections.tests.CatalogModelTests.test_schedule_composite_unique_is_enforced_by_database) ... ok
+test_schedule_rejects_invalid_weekday_and_interval_at_database_level (sections.tests.CatalogModelTests.test_schedule_rejects_invalid_weekday_and_interval_at_database_level) ... ok
+test_zero_capacity_is_rejected_by_validation_and_database (sections.tests.CatalogModelTests.test_zero_capacity_is_rejected_by_validation_and_database) ... ok
+test_seed_creates_demo_roles_and_keeps_existing_data_on_retry (sections.tests.SeedTests.test_seed_creates_demo_roles_and_keeps_existing_data_on_retry) ... ok
+test_application_rejects_spoofed_owner_status_and_group (enrollments.test_api.EnrollmentAPITests.test_application_rejects_spoofed_owner_status_and_group) ... ok
+test_application_requires_authentication_and_participant_role (enrollments.test_api.EnrollmentAPITests.test_application_requires_authentication_and_participant_role) ... ok
+test_closed_intake_draft_and_missing_groups_return_expected_errors (enrollments.test_api.EnrollmentAPITests.test_closed_intake_draft_and_missing_groups_return_expected_errors) ... ok
+test_duplicate_application_is_rejected_even_after_cancellation (enrollments.test_api.EnrollmentAPITests.test_duplicate_application_is_rejected_even_after_cancellation) ... ok
+test_last_spot_conflict_preserves_losing_application (enrollments.test_api.EnrollmentAPITests.test_last_spot_conflict_preserves_losing_application) ... ok
+test_other_participant_or_coach_cannot_access_enrollment_or_history (enrollments.test_api.EnrollmentAPITests.test_other_participant_or_coach_cannot_access_enrollment_or_history) ... ok
+test_owner_applies_coach_confirms_and_owner_can_cancel (enrollments.test_api.EnrollmentAPITests.test_owner_applies_coach_confirms_and_owner_can_cancel) ... ok
+test_rejection_requires_reason_and_cannot_be_repeated_or_approved (enrollments.test_api.EnrollmentAPITests.test_rejection_requires_reason_and_cannot_be_repeated_or_approved) ... ok
+test_statistics_are_admin_only_and_aggregate_statuses (enrollments.test_api.EnrollmentAPITests.test_statistics_are_admin_only_and_aggregate_statuses) ... ok
+test_application_and_history_are_visible_and_cannot_be_edited_by_admin (enrollments.tests.EnrollmentAdminTests.test_application_and_history_are_visible_and_cannot_be_edited_by_admin) ... ok
+test_application_records_initial_status_actor_and_timestamp (enrollments.tests.EnrollmentModelTests.test_application_records_initial_status_actor_and_timestamp) ... ok
+test_approval_and_new_application_cannot_overbook_and_cancellation_releases_place (enrollments.tests.EnrollmentModelTests.test_approval_and_new_application_cannot_overbook_and_cancellation_releases_place) ... ok
+test_capacity_cannot_drop_below_confirmed_enrollments (enrollments.tests.EnrollmentModelTests.test_capacity_cannot_drop_below_confirmed_enrollments) ... ok
+test_closed_intake_and_unpublished_sections_are_rejected (enrollments.tests.EnrollmentModelTests.test_closed_intake_and_unpublished_sections_are_rejected) ... ok
+test_failure_to_write_history_rolls_back_status_change (enrollments.tests.EnrollmentModelTests.test_failure_to_write_history_rolls_back_status_change) ... ok
+test_intake_ends_at_deadline_but_coach_can_decide_pending_application (enrollments.tests.EnrollmentModelTests.test_intake_ends_at_deadline_but_coach_can_decide_pending_application) ... ok
+test_linked_group_and_participant_remain_protected (enrollments.tests.EnrollmentModelTests.test_linked_group_and_participant_remain_protected) ... ok
+test_new_enrollment_requires_participant_role_and_pending_status (enrollments.tests.EnrollmentModelTests.test_new_enrollment_requires_participant_role_and_pending_status) ... ok
+test_no_status_change_does_not_duplicate_history (enrollments.tests.EnrollmentModelTests.test_no_status_change_does_not_duplicate_history) ... ok
+test_only_assigned_coach_decides_and_owner_cancels (enrollments.tests.EnrollmentModelTests.test_only_assigned_coach_decides_and_owner_cancels) ... ok
+test_rejection_requires_trimmed_reason_and_is_terminal (enrollments.tests.EnrollmentModelTests.test_rejection_requires_trimmed_reason_and_is_terminal) ... ok
+test_repeat_application_violates_unique_key_even_after_cancellation (enrollments.tests.EnrollmentModelTests.test_repeat_application_violates_unique_key_even_after_cancellation) ... ok
+test_start_of_season_disables_decision_and_cancellation (enrollments.tests.EnrollmentModelTests.test_start_of_season_disables_decision_and_cancellation) ... ok
+test_health_is_read_only (server.tests.HealthTests.test_health_is_read_only) ... ok
+test_public_health_check (server.tests.HealthTests.test_public_health_check) ... ok
+test_untrusted_origin_gets_no_cors_permission (server.tests.HealthTests.test_untrusted_origin_gets_no_cors_permission) ... ok
+
+----------------------------------------------------------------------
+Ran 59 tests in 0.689s
+
+OK
+Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...

@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from sections.models import TrainingGroup
 from sections.serializers import UserSummarySerializer
+from server.api import StrictInput
 
 from .models import Enrollment, EnrollmentLog
 
@@ -30,3 +31,21 @@ class EnrollmentLogSerializer(serializers.ModelSerializer):
         model = EnrollmentLog
         fields = ["from_status", "to_status", "actor", "reason", "created_at"]
         read_only_fields = fields
+
+
+class EnrollmentDecisionSerializer(StrictInput, serializers.Serializer):
+    action = serializers.ChoiceField(choices=["approve", "reject"])
+    reason = serializers.CharField(required=False, allow_blank=True, max_length=1000)
+
+    def validate(self, attrs):
+        reason = attrs.get("reason", "")
+        if attrs["action"] == "reject" and not reason:
+            raise serializers.ValidationError({"reason": "Укажите причину отказа."})
+        if attrs["action"] == "approve" and reason:
+            raise serializers.ValidationError({"reason": "Причина указывается при отклонении заявки."})
+        return attrs
+
+
+class CoachQueueQuerySerializer(serializers.Serializer):
+    group = serializers.IntegerField(min_value=1, required=False)
+    status = serializers.ChoiceField(choices=Enrollment.Status.choices, required=False)
