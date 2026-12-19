@@ -2,15 +2,17 @@
 
 **Тема** — информационная система для записи в спортивные секции. Участник выбирает тренировочную группу и подаёт заявку. Тренер принимает решение по заявкам в свои группы. Администратор ведёт каталог, расписание и роли.
 
-## Задание № 12
+## Состояние проекта
 
-В проекте работают каркас Django/DRF, восемь маршрутов React и проверка связи с API. Предметные модели, авторизация и оформление заявок описаны в проектных материалах для следующих этапов. Тема ожидает согласования с преподавателем.
+Выполнены технические этапы № 12 и № 13. React открывает восемь экранов каркаса и проверяет связь с Django. На сервере работают семь предметных моделей, проверка правил набора, журнал заявок и Django Admin. Контракт REST API описывает следующий этап, включая авторизацию и подключение заявок к React. Тема ожидает согласования с преподавателем.
 
 | Материал | Содержание |
 | --- | --- |
 | [4.1. Техническое задание](docs/4.1-specification.md) | 10 требований, роли, бизнес-процессы, сценарии и переходы статусов |
 | [4.2. База данных](docs/4.2-database.md) | ER-диаграмма из семи предметных моделей, ключи и ограничения |
 | [4.3. Архитектура и интерфейс](docs/4.3-architecture.md) | Схема компонентов, карта восьми экранов и три черновых макета |
+| [4.4. Модели и бизнес-правила](docs/4.4-models.md) | Миграции, ограничения, сохранение статусов и структура сериализаторов |
+| [4.6. Django Admin](docs/4.6-admin.md) | Настройка списков, скриншот, демоданные и проверки форм |
 | [Контракт REST API](docs/api.md) | 23 адреса API с методами, доступом, примерами и ошибками |
 
 Диаграммы отображаются в Markdown-просмотрщике с поддержкой Mermaid. Серверный код находится в `backend/server`, клиентский — в `frontend/src`. SQLite хранит данные в `backend/server/sections.sqlite3`.
@@ -60,12 +62,33 @@ docker compose up --build -d
 
 [React](http://localhost/), [health-check](http://localhost/api/health/) и [Django Admin](http://localhost/admin/) доступны на порту 80. Черновик панели управления в React открывается по адресу `/management`.
 
-## Проверки каркаса
+## Демонстрационные данные
+
+После миграций выполните команду наполнения.
 
 ~~~powershell
-backend/.venv/Scripts/python.exe backend/server/manage.py test server
+backend/.venv/Scripts/python.exe backend/server/manage.py seed
+~~~
+
+Для запущенного Compose используйте `docker compose exec backend python server/manage.py seed`. Команда также создаст три группы доступа Django и семь демонстрационных аккаунтов.
+
+| Роль | Учётные записи | Переменная для пароля при первом создании |
+| --- | --- | --- |
+| Администратор | `forma_demo_admin` | `SEED_ADMIN_PASSWORD` |
+| Тренер | `forma_demo_elena`, `forma_demo_ilya` | `SEED_COACH_PASSWORD` |
+| Участник | `forma_demo_anna`, `forma_demo_maksim`, `forma_demo_daria`, `forma_demo_oleg` | `SEED_PARTICIPANT_PASSWORD` |
+
+Если переменные пусты, команда выводит сгенерированные пароли новых аккаунтов. Повторный запуск сохраняет данные и пароли. Откройте [локальную Django Admin](http://127.0.0.1:8000/admin/) как `forma_demo_admin`. Пример наполненной базы показан в [JSON-снимке](docs/checks/seed-13.json).
+
+## Проверки
+
+~~~powershell
+backend/.venv/Scripts/python.exe backend/server/manage.py makemigrations --check --dry-run
+backend/.venv/Scripts/python.exe backend/server/manage.py test sections enrollments server
 npm.cmd --prefix frontend run build
 ~~~
+
+Сохранённый вывод проверок находится в [протоколе тестов](docs/checks/tests-13.txt).
 
 ## Контрольный план на 8–14 декабря 2026 года
 
