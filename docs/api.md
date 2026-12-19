@@ -112,7 +112,7 @@
 ~~~json
 {
   "id": 7,
-  "group": {"id": 5, "name": "Начинающие", "section_name": "Плавание"},
+  "group": {"id": 5, "name": "Начинающие", "section_name": "Плавание", "starts_on": "2027-09-01"},
   "participant": {"id": 12, "username": "anna"},
   "status": "pending",
   "created_at": "2027-08-20T12:15:00+03:00"
