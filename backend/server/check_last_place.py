@@ -58,7 +58,7 @@ def check_last_place():
 
 
 if __name__ == "__main__":
-    os.environ["DJANGO_SETTINGS_MODULE"] = "server.settings"
+    os.environ["DJANGO_SETTINGS_MODULE"] = "server.test_settings"
     with TemporaryDirectory() as directory:
         settings.DATABASES["default"]["NAME"] = Path(directory) / "concurrent.sqlite3"
         django.setup()

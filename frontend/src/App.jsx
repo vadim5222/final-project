@@ -5,11 +5,13 @@ import { Problem } from './components/Feedback'
 import { SessionProvider, useSession } from './hooks/useSession'
 import { roles } from './labels'
 import Admin from './pages/Admin'
+import Analytics from './pages/Analytics'
 import Auth from './pages/Auth'
 import Catalog from './pages/Catalog'
 import Editor from './pages/Editor'
 import EventDetails from './pages/EventDetails'
 import Home from './pages/Home'
+import Locations from './pages/Locations'
 import Manage from './pages/Manage'
 import Organizer from './pages/Organizer'
 import Profile from './pages/Profile'
@@ -31,9 +33,11 @@ function Header() {
       <nav aria-label="Разделы">
         <NavLink to="/">Главная</NavLink>
         <NavLink to="/events">Соревнования</NavLink>
+        <NavLink to="/venues">Карта</NavLink>
         {!user && <Link to="/auth">Мой кабинет</Link>}
         {user?.role === 'participant' && <NavLink to="/profile">Мой кабинет</NavLink>}
         {user && user.role !== 'participant' && <NavLink to="/organizer">Мои старты</NavLink>}
+        {user && user.role !== 'participant' && <NavLink to="/analytics">Аналитика</NavLink>}
         {user?.role === 'admin' && <NavLink to="/admin">Управление</NavLink>}
       </nav>
       {user ? (
@@ -60,7 +64,8 @@ const managers = ['organizer', 'admin']
 
 export default function App() {
   const { pathname, search } = useLocation()
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname, search])
+  const scrollKey = pathname === '/venues' ? pathname : pathname + search
+  useEffect(() => { window.scrollTo(0, 0) }, [scrollKey])
 
   return (
     <SessionProvider>
@@ -70,6 +75,8 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/events" element={<Catalog />} />
+          <Route path="/venues" element={<Locations />} />
+          <Route path="/analytics" element={<Private allowed={managers}><Analytics /></Private>} />
           <Route path="/events/:id" element={<EventDetails />} />
           <Route path="/events/:id/manage" element={<Private allowed={managers}><Manage /></Private>} />
           <Route path="/profile" element={<Private allowed={['participant']}><Profile /></Private>} />

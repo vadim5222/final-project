@@ -6,6 +6,7 @@ import { useSession } from '../hooks/useSession'
 import { ActionError, FieldError } from './Forms'
 import Feedback from './Feedback'
 import DataTable from './DataTable'
+import Bracket, { DrawButton } from './Bracket'
 
 function PersonalResult({ entry, result }) {
   const [saved, setSaved] = useState(result)
@@ -96,11 +97,18 @@ function Matches({ event, teams, matches, reload }) {
 
 export default function Protocol({ event, approved }) {
   const query = useData('events/' + event.id + '/results/')
+  const [updated, setUpdated] = useState(null)
   const action = useAction()
   const navigate = useNavigate()
   const { notify } = useSession()
   if (!query.data) return <Feedback query={query} />
   const results = query.data.results
+  const rounds = updated ?? query.data.bracket
+
+  function onUpdate(next) {
+    action.clear()
+    setUpdated(next)
+  }
 
   async function finish() {
     if (!window.confirm('Опубликовать протокол? После публикации изменить результаты нельзя.')) return
@@ -114,10 +122,15 @@ export default function Protocol({ event, approved }) {
     <section className="protocol">
       <h2>Протокол</h2>
       {!approved.length && <p className="notice">Нет допущенных участников.</p>}
-      {event.format === 'team'
-        ? <Matches event={event} teams={approved} matches={results} reload={query.reload} />
-        : approved.map(entry => <PersonalResult key={entry.id} entry={entry}
-            result={results.find(r => r.entry_id === entry.id)} />)}
+      {event.format === 'individual' && approved.map(entry =>
+        <PersonalResult key={entry.id} entry={entry} result={results.find(r => r.entry_id === entry.id)} />)}
+      {event.format === 'team' && (rounds.length
+        ? <Bracket rounds={rounds} event={event} onUpdate={onUpdate} />
+        : <>
+          {!results.length && approved.length >= 2 && <DrawButton event={event} onUpdate={onUpdate} />}
+          <h3>Матчи вручную</h3>
+          <Matches event={event} teams={approved} matches={results} reload={query.reload} />
+        </>)}
       <button className="button" disabled={action.busy || !approved.length} onClick={finish}>Опубликовать протокол</button>
       <ActionError error={action.error} />
     </section>

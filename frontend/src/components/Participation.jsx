@@ -7,6 +7,7 @@ import { statuses } from '../labels'
 import { ActionError, FieldError, NameForm } from './Forms'
 import Feedback from './Feedback'
 import History from './History'
+import Ticket from './Ticket'
 
 function Apply({ event, refresh }) {
   const teamEvent = event.format === 'team'
@@ -74,6 +75,7 @@ export default function Participation({ event, refresh }) {
           <h2>Моя заявка{entry.team && ' · ' + entry.team}</h2>
           <strong className={'badge ' + entry.status}>{statuses[entry.status]}</strong>
         </div>
+        {entry.status === 'approved' && <Ticket entry={entry} event={event} />}
         <div className="links">
           <Link className="text-link" to="/profile">Мой кабинет</Link>
           {entry.status === 'pending' && <button className="text-link" onClick={refresh}>Обновить статус</button>}

@@ -93,8 +93,15 @@ class Command(BaseCommand):
 
         running, _ = Sport.objects.get_or_create(name="Бег")
         volleyball, _ = Sport.objects.get_or_create(name="Волейбол")
-        stadium, _ = Venue.objects.get_or_create(name="Стадион «Юность»", address="ул. Мира, 1")
-        hall, _ = Venue.objects.get_or_create(name="Спортзал «Арена»", address="ул. Лесная, 4")
+        # Условные точки демонстрационных площадок в Химках и Москве.
+        stadium, _ = Venue.objects.get_or_create(
+            name="Стадион «Юность»", address="ул. Мира, 1",
+            defaults={"latitude": 55.9520923, "longitude": 37.3273799},
+        )
+        hall, _ = Venue.objects.get_or_create(
+            name="Спортзал «Арена»", address="ул. Лесная, 4",
+            defaults={"latitude": 55.5430422, "longitude": 37.2021108},
+        )
         temp = create_team("Темп", anna)
         volna = create_team("Волна", ilya)
 

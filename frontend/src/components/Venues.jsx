@@ -5,10 +5,12 @@ import { ActionError, DeleteButton, FieldError } from './Forms'
 import useData from '../hooks/useData'
 import useAction from '../hooks/useAction'
 import { useSession } from '../hooks/useSession'
+import AddressField from './AddressField'
 
 function VenueForm({ venue, cancel, saved }) {
   const action = useAction()
   const { notify } = useSession()
+  const [point, setPoint] = useState(venue.latitude != null ? venue : null)
 
   async function submit(event) {
     event.preventDefault()
@@ -20,9 +22,11 @@ function VenueForm({ venue, cancel, saved }) {
     if (!address) errors.address = 'Укажите адрес.'
     if (Object.keys(errors).length) return action.invalid(errors)
 
+    const location = point?.address === address ? point : null
+    const body = { name, address, latitude: location?.latitude ?? null, longitude: location?.longitude ?? null }
     const result = venue.id
-      ? await action.send('venues/' + venue.id + '/', { name, address }, 'PUT')
-      : await action.send('venues/', { name, address })
+      ? await action.send('venues/' + venue.id + '/', body, 'PUT')
+      : await action.send('venues/', body)
     if (result) {
       notify('Площадка сохранена')
       saved()
@@ -35,11 +39,7 @@ function VenueForm({ venue, cancel, saved }) {
         <input autoFocus required name="name" maxLength="150" defaultValue={venue.name} />
         <FieldError name="name" error={action.error} />
       </label>
-      <label>Адрес
-        <input required name="address" maxLength="255" defaultValue={venue.address} />
-        <FieldError name="address" error={action.error} />
-        <FieldError name="non_field_errors" error={action.error} />
-      </label>
+      <AddressField venue={venue} point={point} setPoint={setPoint} error={action.error} />
       {!action.error?.fields && <div className="wide"><ActionError error={action.error} /></div>}
       <div className="links wide">
         <button className="button" disabled={action.busy}>Сохранить</button>

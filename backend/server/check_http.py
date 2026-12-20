@@ -152,7 +152,7 @@ def prepare_database():
 
 
 if __name__ == "__main__":
-    os.environ["DJANGO_SETTINGS_MODULE"] = "server.settings"
+    os.environ["DJANGO_SETTINGS_MODULE"] = "server.test_settings"
     for role in ("ADMIN", "ORGANIZER", "PARTICIPANT"):
         os.environ[f"SEED_{role}_PASSWORD"] = secrets.token_urlsafe(24)
     with TemporaryDirectory() as folder:

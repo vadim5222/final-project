@@ -7,6 +7,7 @@ import { useSession } from '../hooks/useSession'
 import { dateTime, formats } from '../labels'
 import { ActionError, DeleteButton } from '../components/Forms'
 import Participation from '../components/Participation'
+import Bracket from '../components/Bracket'
 import useAction from '../hooks/useAction'
 
 function Results({ event }) {
@@ -15,6 +16,7 @@ function Results({ event }) {
   const items = results.data.results
 
   if (event.format === 'team') {
+    if (results.data.bracket.length) return <Bracket rounds={results.data.bracket} event={event} />
     return <DataTable headers={['Хозяева', 'Счёт', 'Гости']} items={items}
       cells={m => [m.home, m.home_score + ' : ' + m.away_score, m.away]} />
   }
@@ -71,7 +73,9 @@ export default function EventDetails() {
       <dl className="facts">
         <div><dt>Старт</dt><dd>{dateTime(event.starts_at)}</dd></div>
         <div><dt>Приём заявок до</dt><dd>{dateTime(event.deadline)}</dd></div>
-        <div><dt>Площадка</dt><dd>{event.venue.name}<small>{event.venue.address}</small></dd></div>
+        <div><dt>Площадка</dt><dd>{event.venue.name}<small>{event.venue.address}</small>
+          <small><Link className="text-link" to={'/venues?venue=' + event.venue.id}>Показать на карте</Link></small>
+        </dd></div>
         <div><dt>Организатор</dt><dd>{event.organizer.username}</dd></div>
         <div><dt>{event.format === 'team' ? 'Допущено команд' : 'Допущено участников'}</dt>
           <dd>{event.capacity - event.available} из {event.capacity}</dd>

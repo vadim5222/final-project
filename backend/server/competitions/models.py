@@ -151,3 +151,32 @@ class Match(Result):
     def __str__(self):
         score = f"{self.home_score}:{self.away_score}"
         return f"{self.home_entry.team} {score} {self.away_entry.team}"
+
+
+class BracketGame(models.Model):
+    """Место в сетке. Результат по-прежнему хранится в общем протоколе."""
+
+    event = models.ForeignKey(Event, on_delete=models.PROTECT, related_name="bracket")
+    round_number = models.PositiveIntegerField()
+    position = models.PositiveIntegerField()
+    home = models.ForeignKey(Entry, null=True, on_delete=models.PROTECT, related_name="+")
+    away = models.ForeignKey(Entry, null=True, on_delete=models.PROTECT, related_name="+")
+    match = models.OneToOneField(Match, null=True, on_delete=models.PROTECT, related_name="game")
+
+    class Meta:
+        ordering = ["round_number", "position"]
+        constraints = [
+            models.UniqueConstraint(fields=["event", "round_number", "position"], name="unique_game_slot"),
+        ]
+
+    @property
+    def bye(self):
+        return self.round_number == 1 and self.away_id is None
+
+    @property
+    def winner(self):
+        if self.bye:
+            return self.home
+        if self.match_id:
+            return self.home if self.match.home_score > self.match.away_score else self.away
+        return None

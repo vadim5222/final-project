@@ -24,12 +24,14 @@ class EntrySerializer(ModelSerializer):
     team = serializers.CharField(source="team.name", read_only=True, allow_null=True)
     team_id = serializers.IntegerField(read_only=True, allow_null=True)
     status = serializers.SerializerMethodField()
+    checked_in_at = serializers.DateTimeField(source="attendance.checked_in_at", allow_null=True, read_only=True)
+    event_status = serializers.CharField(source="event.status", read_only=True)
 
     class Meta:
         model = Entry
         fields = [
             "id", "event_id", "event", "applicant_id", "applicant", "team_id",
-            "team", "status", "created_at",
+            "team", "status", "created_at", "checked_in_at", "event_status",
         ]
         read_only_fields = fields
 

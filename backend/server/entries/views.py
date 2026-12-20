@@ -43,7 +43,7 @@ def entry_list(request, entries):
         entries = entries.filter(status=status)
         if status == Entry.Status.PENDING:
             entries = entries.filter(event__starts_at__gt=timezone.now())
-    return entries.select_related("event", "applicant", "team").order_by("-created_at", "-pk")
+    return entries.select_related("event", "applicant", "team", "attendance").order_by("-created_at", "-pk")
 
 
 class MyEntries(generics.ListAPIView):

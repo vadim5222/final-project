@@ -69,8 +69,15 @@ async function open(path, keepSession = false) {
   window.scrollTo = () => {}
   window.confirm = () => true
   Object.assign(window.sessionStorage, tokens)
-  for (const key of ['document', 'history', 'location', 'MutationObserver', 'FormData']) {
+  for (const key of ['document', 'history', 'location', 'MutationObserver', 'FormData', 'sessionStorage']) {
     globalThis[key] = window[key]
+  }
+  // Axios в форме вида спорта использует XMLHttpRequest, его тоже привязываем к тестовой БД.
+  globalThis.XMLHttpRequest = class extends window.XMLHttpRequest {
+    open(method, url, ...args) {
+      const { pathname, search } = new URL(url, client)
+      super.open(method, api + pathname + search, ...args)
+    }
   }
   // Новый экземпляр сборки имитирует перезагрузку по прямому URL.
   await import(new URL('../dist' + entry + '?run=' + ++build, import.meta.url))
@@ -516,12 +523,86 @@ test('Командный протокол: две разные команды, �
   assert.equal(find('form'), null)
 })
 
+test('Билет, ручная отметка и подтверждение в кабинете', async () => {
+  const path = await eventPath('Весенний кросс')
+  await login('demo_anna')
+  await waitFor(() => rowWith('Весенний кросс'))
+  await click('QR-билет', rowWith('Весенний кросс'))
+  await waitFor(() => find('.ticket-code svg'))
+  assert.ok(find('.ticket').textContent.includes('demo_anna'))
+  await login('demo_organizer', path + '/manage')
+  await shows('На месте 0 из 1')
+  await click('Отметить', rowWith('demo_anna'))
+  await shows('На месте 1 из 1')
+  await login('demo_anna')
+  await open(path, true)
+  await shows('Присутствие отмечено')
+  assert.equal(find('.ticket-code'), null)
+})
+
+test('Жеребьёвка, полуфиналы, финал и общедоступный результат', async () => {
+  const path = await eventPath('Кубок четырёх команд')
+  await login('demo_organizer', path + '/manage')
+  await click('Провести жеребьёвку')
+  await shows('Полуфиналы')
+  assert.equal(document.querySelectorAll('.round').length, 2)
+  for (let i = 0; i < 3; i++) {
+    await click('Внести счёт')
+    await waitFor(() => find('.game form'))
+    fill(find('.game form'), { home_score: 2, away_score: 1 })
+    await waitFor(() => document.querySelectorAll('.game .won').length === i + 1)
+  }
+  await shows('Победитель')
+  const champion = find('.champion').textContent
+  await click('Опубликовать протокол')
+  await shows('Протокол опубликован')
+  await open(path)
+  await shows(champion)
+  assert.equal(find('.bracket button'), null)
+})
+
+test('Отчёт по датам и защита маршрута аналитики', async () => {
+  await login('demo_anna', '/analytics')
+  await shows('403')
+  await login('demo_admin', '/analytics')
+  await shows('Заполненность стартов')
+  assert.ok(find('.ring') && find('.timeline'))
+  fill(find('.analytics form'), { start: '2040-01-01' })
+  await shows('За этот период нет')
+  await click('За всё время')
+  await shows('Заполненность стартов')
+})
+
+test('Локальные подсказки, сохранение точки и переход из карточки на карту', async () => {
+  await login('demo_admin')
+  await click('+ Новая площадка')
+  const form = find('.venues form')
+  form.elements.address.value = 'Мира'
+  form.elements.address.dispatchEvent(new window.Event('input', { bubbles: true }))
+  await waitFor(() => find('[role=option]'))
+  find('[role=option]').click()
+  await shows('Координаты')
+  assert.equal(form.elements.address.value, 'ул. Мира, 1')
+  fill(form, { name: 'Площадка с меткой' })
+  await waitFor(() => rowWith('Площадка с меткой'))
+  const venue = (await (await direct('venues/?search=' + encodeURIComponent('с меткой'))).json()).results[0]
+  assert.equal(venue.latitude, 55.9520923)
+  assert.equal(venue.longitude, 37.3273799)
+  await open(await eventPath('Весенний кросс'))
+  await click('Показать на карте')
+  await shows('Построить маршрут')
+  assert.match(find('.location-info a').href, /55.9520923,37.3273799/)
+})
+
 test('Администратор добавляет вид спорта и назначает организатора через интерфейс', async () => {
   await login('demo_admin')
-  await click('+ Добавить вид спорта')
-  await waitFor(() => find('form.compact'))
-  fill(find('form.compact'), { name: 'Теннис' })
-  await waitFor(() => find('main section:last-child p')?.textContent.includes('Теннис'))
+  await click('Добавить вид спорта')
+  await waitFor(() => find('form input[name=name]'))
+  const input = find('form input[name=name]')
+  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, 'Теннис')
+  input.dispatchEvent(new window.Event('input', { bubbles: true }))
+  input.form.requestSubmit()
+  await waitFor(() => rowWith('Теннис'))
   await click('Назначить организатором', rowWith('new_runner'))
   await shows('Роль изменена')
   await login('new_runner', '/organizer/editor')

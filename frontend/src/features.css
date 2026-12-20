@@ -1,0 +1,245 @@
+/* Карта и поиск адреса */
+.toast { z-index: 1100 }
+header nav { gap: clamp(14px, 2.1vw, 36px) }
+.locations { display: grid; grid-template-columns: minmax(280px, 30%) minmax(0, 1fr); gap: 28px }
+.place-list { display: flex; flex-direction: column; min-height: 0 }
+.place-options { margin-top: 20px; max-height: 58vh; overflow-y: auto; border-top: 2px solid }
+.place-options button {
+  display: flex;
+  gap: 16px;
+  padding: 18px 12px;
+  border-bottom: 1px solid var(--line);
+  width: 100%;
+  text-align: left;
+}
+.place-options button:hover, .address-field [role=option]:hover { background: #e6f7ff }
+.place-options button[aria-pressed=true], .address-field [aria-selected=true] { background: var(--blue) }
+.place-options button span {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 4px;
+  background: var(--ink);
+  color: white;
+  font-weight: bold;
+}
+.place-options button small { margin-top: 5px }
+.map-frame { position: relative; isolation: isolate; border: 1px solid var(--line) }
+.venue-map { width: 100%; height: clamp(400px, 56vh, 640px); background: #edf2f2 }
+.venue-map .map-pin {
+  display: grid;
+  place-items: center;
+  transform-origin: center;
+  background: var(--ink);
+  color: white;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px #0005;
+  font: bold 15px/1 Arial, sans-serif;
+}
+.map-pin::after {
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  border: 6px solid transparent;
+  border-top: 8px solid var(--ink);
+  border-bottom: none;
+}
+.venue-map .map-pin.is-selected { background: var(--orange); color: var(--ink) }
+.map-pin.is-selected::after { border-top-color: var(--orange) }
+.venue-map .leaflet-tooltip { white-space: normal; width: max-content; max-width: 210px }
+.map-error {
+  position: absolute;
+  z-index: 1000;
+  top: 12px;
+  inset-inline: 56px 10px;
+  padding: 10px 14px;
+  background: var(--paper);
+  font-size: 14px;
+}
+.map-loading { position: absolute; z-index: 1000; top: 10px; right: 10px; background: white; padding: 6px 12px; font-size: 13px; pointer-events: none }
+.location-info, .draw-panel {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: center;
+  padding: 22px;
+  background: var(--blue);
+}
+.location-info p, .draw-panel p { margin-top: 5px }
+.map-help { padding-top: 14px; color: var(--graphite) }
+.address-field { position: relative }
+.address-field [role=listbox] {
+  position: absolute;
+  z-index: 2;
+  width: 100%;
+  top: 78px;
+  border: 1px solid;
+  background: white;
+  box-shadow: 0 8px 18px rgb(0 0 0 / 10%);
+}
+.address-field [role=option] {
+  display: block;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  text-align: left;
+  padding: 12px;
+}
+.address-field > small { margin-top: 8px }
+.point-picker .map-frame { margin-top: 18px }
+.point-picker .venue-map { height: 300px; cursor: crosshair }
+
+/* Билеты и отметка на входе */
+.ticket {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  width: min(100%, 840px);
+  background: var(--blue);
+  margin: 20px 0;
+  border: 1px solid var(--ink);
+}
+.ticket > div { padding: clamp(18px, 2.4vw, 36px) }
+.ticket .eyebrow { margin-bottom: 12px }
+.ticket h3 { font-size: clamp(24px, 3vw, 40px); margin-bottom: 12px }
+.ticket .links { margin-top: 22px }
+.ticket-code {
+  display: grid;
+  place-items: center;
+  background: white;
+  text-align: center;
+  align-self: stretch;
+  align-content: center;
+  border-left: 2px dashed var(--ink);
+}
+.ticket-code svg { width: min(188px, 100%); height: auto }
+.ticket-code small { margin-top: 4px }
+.checked { padding: 12px 18px; width: fit-content; background: #c9f3da; font-weight: bold; margin-block: 16px }
+.attendance { border-block: 1px solid var(--line); padding-block: 20px }
+.attendance .section-head { margin: 0 }
+.attendance h2 { font-size: 26px }
+.attendance .links, .attendance > p { margin-top: 16px }
+.camera { display: grid; gap: 12px; justify-items: start; margin-top: 16px }
+.camera video { width: min(100%, 480px); max-height: 320px; background: var(--ink) }
+
+/* Сетка плей-офф */
+.draw-panel, .bracket { margin-bottom: 28px }
+.draw-panel .error { width: 100% }
+.champion { padding: 10px 18px; background: var(--blue) }
+.rounds {
+  display: flex;
+  gap: 42px;
+  overflow-x: auto;
+  padding: 4px 2px 12px;
+  overscroll-behavior-inline: contain;
+}
+.round { flex: 1 0 260px; max-width: 380px; display: flex; flex-direction: column }
+.round .eyebrow { margin-bottom: 6px }
+.games { display: flex; flex-direction: column; flex: 1 }
+.slot { flex: 1; position: relative; display: grid; align-items: center; padding: 12px 0 }
+.round:not(:last-child) .slot::after {
+  content: '';
+  position: absolute;
+  left: 100%;
+  width: 21px;
+  height: 50%;
+  border-right: 1px solid var(--graphite);
+}
+.round:not(:last-child) .slot:nth-child(odd)::after { top: 50%; border-top: 1px solid }
+.round:not(:last-child) .slot:nth-child(even)::after { bottom: 50%; border-bottom: 1px solid }
+.round + .round .slot::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: 21px;
+  border-top: 1px solid;
+}
+.game { border: 1px solid; background: white }
+.game .side { display: flex; justify-content: space-between; gap: 12px; padding: 11px 14px; align-items: center }
+.game .side + .side { border-top: 1px solid var(--line) }
+.game .won { background: var(--blue); font-weight: bold }
+.game > .text-link { font-size: 14px; padding: 12px; width: 100%; border-top: 1px solid var(--line) }
+.game form { padding: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; border-top: 1px solid var(--line) }
+.game label { align-content: end }
+.game form .button { padding-inline: 6px; font-size: 14px }
+.game .error { grid-column: 1 / -1 }
+
+/* Аналитика */
+.analytics h1 { margin-top: 12px }
+.analytics .compact { margin-bottom: 28px }
+.analytics label { max-width: 225px }
+.analytics .compact a { align-self: end; line-height: 48px }
+.analytics .totals small { margin-top: 8px }
+.charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin: 24px 0 44px;
+}
+.charts article { padding: clamp(16px, 2vw, 30px); border: 1px solid var(--line); background: white }
+.charts h3 + small { margin-top: 6px }
+.distribution { display: flex; gap: 24px; flex-wrap: wrap; align-items: center; margin-top: 26px }
+.distribution dl { flex: 1; min-width: 180px }
+.distribution dl > div, .sports-chart > div > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.distribution dl > div { padding-block: 4px }
+.distribution dt { display: flex; gap: 10px; align-items: center }
+.distribution dd { margin: 0; font-size: 16px }
+.distribution i { width: 10px; height: 10px }
+.ring {
+  width: clamp(148px, 14vw, 208px);
+  aspect-ratio: 1;
+  display: grid;
+  border-radius: 50%;
+  padding: 16px;
+}
+.ring strong { border-radius: 50%; background: white; text-align: center; display: grid; align-content: center; font-size: 34px }
+.ring small { font-weight: normal }
+.sports-chart { display: grid; gap: 18px; margin-top: 26px; max-height: 310px; overflow-y: auto; padding-right: 6px }
+.track { height: 9px; background: #eeedf0; margin-top: 6px }
+.track i { display: block; height: 100%; background: var(--blue) }
+.timeline { display: flex; align-items: end; gap: 18px; padding: 10px 0; overflow-x: auto; margin-top: 24px }
+.timeline > div { flex: 1 0 80px; text-align: center }
+.timeline > div > div {
+  height: 145px;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  align-items: center;
+  padding-top: 24px;
+  border-bottom: 1px solid;
+}
+.timeline i { width: min(64px, 76%); min-height: 2px; flex: none; background: var(--blue); margin-top: 5px }
+.timeline > div:hover i { background: var(--orange) }
+.timeline time { display: block; margin-top: 8px; color: var(--graphite); font-size: 13px }
+
+@media (max-width: 1100px) {
+  header { flex-wrap: wrap; gap: 18px }
+  header nav { order: 3; width: 100%; flex-wrap: wrap }
+}
+@media (max-width: 860px) {
+  .locations, .charts { grid-template-columns: minmax(0, 1fr); gap: 16px }
+  .place-options { max-height: 175px; margin-top: 14px }
+  .venue-map { height: clamp(300px, 48vh, 440px) }
+  .place-options button { padding: 12px 6px }
+}
+@media (max-width: 720px) {
+  header nav { gap: 12px 18px }
+  .analytics label { max-width: 100% }
+  .analytics .compact a { align-self: start; line-height: 1.5 }
+  .ticket { grid-template-columns: 1fr }
+  .ticket-code { border: none; border-top: 2px dashed var(--ink) }
+  .distribution { justify-content: center }
+  .location-info, .draw-panel { padding: 16px }
+  .attendance .section-head { gap: 8px }
+  .rounds { scroll-snap-type: x proximity }
+  .round { scroll-snap-align: start }
+}

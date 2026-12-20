@@ -15,13 +15,10 @@ const SportForm = ({saved}) => {
                 'name': data.name
             })
             if (response){
-                console.log(response)
                 saved()
             }
         }catch(e){
             console.error(e)
-        }finally{
-            console.log('запрос завершен')
         }
     }
 

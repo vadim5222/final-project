@@ -11,7 +11,7 @@ import SportForm from "./SportForm"
 
 const Sports = () => {
 
-    const sports = useData('sports', true)
+    const sports = useData('sports/', true)
     const [viewForm, setViewForm] = useState(false)
 
     function saved(){

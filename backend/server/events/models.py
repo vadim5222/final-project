@@ -17,6 +17,8 @@ class Sport(models.Model):
 class Venue(models.Model):
     name = models.CharField("Название", max_length=150)
     address = models.CharField("Адрес", max_length=255)
+    latitude = models.FloatField("Широта", null=True, blank=True)
+    longitude = models.FloatField("Долгота", null=True, blank=True)
 
     class Meta:
         verbose_name = "площадка"
@@ -25,6 +27,15 @@ class Venue(models.Model):
             models.UniqueConstraint(
                 fields=["name", "address"],
                 name="unique_venue_name_address",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(latitude__isnull=True, longitude__isnull=True)
+                    | models.Q(latitude__isnull=False, longitude__isnull=False,
+                               latitude__range=(-90, 90), longitude__range=(-180, 180))
+                ),
+                name="venue_valid_point",
+                violation_error_message="Задайте обе координаты в допустимом диапазоне.",
             ),
         ]
 
@@ -97,6 +108,10 @@ class Event(models.Model):
         errors = {}
         if previous["status"] == self.Status.FINISHED and self.status != self.Status.FINISHED:
             errors["status"] = "Нельзя повторно открыть завершённое мероприятие."
+        if previous["status"] != self.Status.FINISHED and self.status == self.Status.FINISHED:
+            final = self.bracket.last()
+            if final and final.match_id is None:
+                errors["status"] = "Сначала завершите финал турнирной сетки."
         if self.entries.exists():
             if self.format != previous["format"]:
                 errors["format"] = "Нельзя менять формат мероприятия с заявками."

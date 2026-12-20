@@ -7,6 +7,7 @@ from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
+from unittest.mock import patch
 from wsgiref.simple_server import make_server
 
 from django.conf import settings
@@ -61,7 +62,7 @@ def serve(application):
 
 
 if __name__ == "__main__":
-    os.environ["DJANGO_SETTINGS_MODULE"] = "server.settings"
+    os.environ["DJANGO_SETTINGS_MODULE"] = "server.test_settings"
     os.environ["DJANGO_SECRET_KEY"] = secrets.token_urlsafe(48)
     for role in ("ADMIN", "ORGANIZER", "PARTICIPANT"):
         os.environ[f"SEED_{role}_PASSWORD"] = os.environ["TEST_PASSWORD"]
@@ -72,6 +73,7 @@ if __name__ == "__main__":
         application = get_wsgi_application()
         call_command("migrate", interactive=False, verbosity=0)
         try:
-            serve(application)
+            with patch("events.addresses.photon_addresses", return_value=None):
+                serve(application)
         finally:
             connections.close_all()

@@ -13,9 +13,22 @@ class SportSerializer(ModelSerializer):
 
 
 class VenueSerializer(ModelSerializer):
+    latitude = serializers.FloatField(min_value=-90, max_value=90, allow_null=True, required=False)
+    longitude = serializers.FloatField(min_value=-180, max_value=180, allow_null=True, required=False)
+
     class Meta:
         model = Venue
-        fields = ["id", "name", "address"]
+        fields = ["id", "name", "address", "latitude", "longitude"]
+
+    def validate(self, attrs):
+        if ("latitude" in attrs) != ("longitude" in attrs) or (
+            (attrs.get("latitude") is None) != (attrs.get("longitude") is None)
+        ):
+            raise serializers.ValidationError("Укажите обе координаты или оставьте обе пустыми.")
+        if (self.instance and "latitude" not in attrs and "address" in attrs
+                and attrs["address"] != self.instance.address):
+            attrs.update(latitude=None, longitude=None)
+        return attrs
 
 
 class EventSerializer(ModelSerializer):

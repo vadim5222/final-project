@@ -197,6 +197,16 @@ class Entry(models.Model):
         return f"{self.team or self.applicant} — {self.event}"
 
 
+class Attendance(models.Model):
+    entry = models.OneToOneField(Entry, on_delete=models.PROTECT, related_name="attendance")
+    checked_in_at = models.DateTimeField("Время отметки", auto_now_add=True)
+    checked_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+
+    class Meta:
+        verbose_name = "отметка присутствия"
+        verbose_name_plural = "отметки присутствия"
+
+
 HISTORY_READ_ONLY = "История формируется при сохранении заявки и доступна только для чтения."
 
 

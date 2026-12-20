@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin
 
 from .models import Match, PersonalResult
@@ -19,7 +20,24 @@ class PersonalResultAdmin(ResultAdmin):
     ordering = ["entry__event__title", "place"]
 
 
+class MatchForm(forms.ModelForm):
+    def clean(self):
+        data = super().clean()
+        home = data.get("home_entry")
+        if home and home.event.bracket.exists():
+            raise forms.ValidationError("Заполняйте результаты в турнирной сетке.")
+        return data
+
+
 class MatchAdmin(ResultAdmin):
+    form = MatchForm
+
+    def has_change_permission(self, request, obj=None):
+        return super().has_change_permission(request, obj) and not (obj and hasattr(obj, "game"))
+
+    def has_delete_permission(self, request, obj=None):
+        return super().has_delete_permission(request, obj) and not (obj and hasattr(obj, "game"))
+
     list_select_related = [
         "home_entry__event", "home_entry__team", "home_entry__applicant",
         "away_entry__event", "away_entry__team", "away_entry__applicant",

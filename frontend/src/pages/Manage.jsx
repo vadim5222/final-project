@@ -9,6 +9,7 @@ import { ActionError, FieldError } from '../components/Forms'
 import DataTable from '../components/DataTable'
 import History from '../components/History'
 import Protocol from '../components/Protocol'
+import Attendance, { MarkButton } from '../components/Attendance'
 
 function Decision({ entry, available, refresh }) {
   const [rejecting, setRejecting] = useState(false)
@@ -65,12 +66,17 @@ function Decision({ entry, available, refresh }) {
 
 function Queue({ event, refresh }) {
   const [params, setParams] = useSearchParams()
+  const [marks, setMarks] = useState({})
   const entries = useData('events/' + event.id + '/entries/', true)
   if (!entries.data) return <Feedback query={entries} />
 
+  function onMarked(entry) {
+    setMarks(previous => ({ ...previous, [entry.id]: entry.checked_in_at }))
+  }
+  const all = entries.data.map(row => marks[row.id] ? { ...row, checked_in_at: marks[row.id] } : row)
   const filter = params.get('status') || ''
-  const rows = entries.data.filter(row => !filter || row.status === filter)
-  const selected = entries.data.find(row => String(row.id) === params.get('entry'))
+  const rows = all.filter(row => !filter || row.status === filter)
+  const selected = all.find(row => String(row.id) === params.get('entry'))
   const started = Date.parse(event.starts_at) <= Date.now()
 
   function select(entry) {
@@ -82,8 +88,11 @@ function Queue({ event, refresh }) {
 
   return (
     <>
+      <Attendance event={event} entries={all} onMarked={onMarked} />
       {started && event.status === 'published' &&
-        <Protocol event={event} approved={entries.data.filter(row => row.status === 'approved')} />}
+        <Protocol event={event} approved={all.filter(row => row.status === 'approved')} />}
+      {!started && event.format === 'team' && event.status === 'published' &&
+        <p className="notice">После начала турнира здесь можно провести жеребьёвку или внести матчи вручную.</p>}
       <section className="queue">
         <div className="section-head">
           <div className="links">
@@ -99,10 +108,11 @@ function Queue({ event, refresh }) {
         </div>
         {selected && <Decision key={selected.id} entry={selected} available={event.available} refresh={refresh} />}
         <DataTable items={rows} empty="Заявок с такими условиями нет."
-          headers={['Участник', 'Команда', 'Дата подачи', 'Статус', 'Заявка']}
+          headers={['Участник', 'Команда', 'Дата подачи', 'Статус', 'Присутствие', 'Заявка']}
           cells={entry => [
             entry.applicant, entry.team || 'Личный зачёт', dateTime(entry.created_at),
             <strong className={'badge ' + entry.status}>{statuses[entry.status]}</strong>,
+            <MarkButton entry={entry} onMarked={onMarked} />,
             <button className="text-link" onClick={() => select(entry)}>{selected === entry ? 'Скрыть' : 'Открыть'}</button>,
           ]} />
       </section>

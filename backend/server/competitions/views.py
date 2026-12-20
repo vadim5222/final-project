@@ -1,29 +1,22 @@
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.permissions import IsOrganizerOrAdmin, can_manage, require_manager
+from accounts.permissions import IsOrganizerOrAdmin, can_manage
 from entries.models import Entry
 from events.models import Event
 from events.serializers import EventSerializer
 from server.api import InputSerializer, Problem, validated
 
+from .bracket import bracket_data
+from .permissions import require_open_protocol
 from .models import Match, PersonalResult
 from .serializers import (
     MatchInput, MatchSerializer, PerformanceInput, PersonalResultSerializer, ScoreInput,
 )
-
-
-def require_open_protocol(user, event, expected_format=None):
-    require_manager(user, event)
-    if expected_format and event.format != expected_format:
-        raise Problem("invalid_format", "Выбран другой формат соревнования.", 400)
-    if event.status != Event.Status.PUBLISHED or event.starts_at > timezone.now():
-        raise Problem("invalid_transition", "Протокол доступен после старта и до публикации итогов.")
 
 
 class PersonalResultView(APIView):
@@ -48,8 +41,10 @@ class EventMatches(APIView):
 
     @transaction.atomic
     def post(self, request, pk):
-        event = get_object_or_404(Event, pk=pk)
+        event = get_object_or_404(Event.objects.select_for_update(), pk=pk)
         require_open_protocol(request.user, event, Event.Format.TEAM)
+        if event.bracket.exists():
+            raise Problem("bracket_active", "Заполняйте результаты в турнирной сетке.")
         data = validated(MatchInput, request.data)
         home, away = data["home_entry_id"], data["away_entry_id"]
         if home == away or event.entries.filter(pk__in=[home, away]).count() != 2:
@@ -65,8 +60,10 @@ class MatchDetail(APIView):
 
     @transaction.atomic
     def patch(self, request, pk):
-        match = get_object_or_404(Match.objects.select_related("home_entry__event"), pk=pk)
+        match = get_object_or_404(Match.objects.select_for_update().select_related("home_entry__event"), pk=pk)
         require_open_protocol(request.user, match.home_entry.event, Event.Format.TEAM)
+        if hasattr(match, "game"):
+            raise Problem("bracket_active", "Заполняйте результаты в турнирной сетке.")
         form = ScoreInput(data=request.data, partial=True)
         form.is_valid(raise_exception=True)
         if not form.validated_data:
@@ -89,6 +86,9 @@ class FinishEvent(APIView):
         if event.format == Event.Format.INDIVIDUAL:
             missing = approved.filter(personal_result__isnull=True)
         else:
+            final = event.bracket.last()
+            if final and final.match_id is None:
+                raise Problem("incomplete_bracket", "Завершите все матчи турнирной сетки до финала включительно.")
             missing = approved.filter(home_matches__isnull=True, away_matches__isnull=True)
         if not approved.exists() or missing.exists():
             raise Problem("incomplete_protocol", "Заполните результаты всех допущенных участников.")
@@ -112,4 +112,7 @@ class EventResults(APIView):
                 "home_entry__team", "away_entry__team"
             ).order_by("pk")
             data = MatchSerializer(matches, many=True).data
-        return Response({"format": event.format, "results": data})
+        return Response({
+            "format": event.format, "results": data,
+            "bracket": bracket_data(event) if event.format == Event.Format.TEAM else [],
+        })

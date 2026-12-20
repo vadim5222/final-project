@@ -6,12 +6,12 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from entries.models import Entry, Team
-from events.management.commands.seed import create_entry, create_event
+from events.management.commands.seed import create_entry, create_event, create_team
 from events.models import Event, Sport, Venue
 
 
 class Command(BaseCommand):
-    help = "Подготовить открытый старт и два протокола для демонстрации задания 16."
+    help = "Подготовить открытый старт, два протокола и плей-офф на четыре команды."
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -41,5 +41,13 @@ class Command(BaseCommand):
                 create_entry(race, user, Entry.Status.APPROVED)
             if new_cup:
                 create_entry(cup, user, Entry.Status.APPROVED, Team.objects.get(name=team))
-        for event in (opened, race, cup):
+        playoffs, new_playoffs = create_event(
+            owner, "Кубок четырёх команд", volleyball, hall, Event.Format.TEAM,
+            Event.Status.PUBLISHED, days=-1, capacity=4,
+        )
+        if new_playoffs:
+            for username, name in [("anna", "Темп"), ("ilya", "Волна"), ("oleg", "Пульс"), ("maria", "Вектор")]:
+                user = User.objects.get(username="demo_" + username)
+                create_entry(playoffs, user, Entry.Status.APPROVED, create_team(name, user))
+        for event in (opened, race, cup, playoffs):
             self.stdout.write(f"{event.title} — /events/{event.pk}")

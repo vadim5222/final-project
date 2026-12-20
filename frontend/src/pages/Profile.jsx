@@ -24,7 +24,7 @@ export default function Profile() {
         <h2>Мои заявки</h2>
         <Feedback query={entries} />
         {entries.data && <DataTable items={entries.data.results} empty="Вы пока не подавали заявок."
-          headers={['Соревнование', 'Команда', 'Статус', 'История']}
+          headers={['Соревнование', 'Команда', 'Статус', 'История', 'Билет']}
           cells={row => [
             <Link to={'/events/' + row.event_id} state={{ from: '/profile' + search }}>{row.event}</Link>,
             row.team || 'Личный зачёт',
@@ -32,6 +32,8 @@ export default function Profile() {
             <button className="text-link" onClick={() => setSelected(entry === row ? null : row.id)}>
               {entry === row ? 'Скрыть' : 'Показать'}
             </button>,
+            row.checked_in_at ? 'На месте' : row.status === 'approved' && row.event_status === 'published'
+              ? <Link to={'/events/' + row.event_id + '#ticket'} state={{ from: '/profile' + search }}>QR-билет</Link> : '—',
           ]} />}
         <Pagination data={entries.data} />
       </section>
