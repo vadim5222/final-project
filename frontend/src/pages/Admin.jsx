@@ -5,6 +5,7 @@ import ConfirmAction from '../components/ConfirmAction'
 import DataTable from '../components/DataTable'
 import { Empty, Resource } from '../components/Feedback'
 import Pagination from '../components/Pagination'
+import VenueForm from '../components/VenueForm'
 import useData from '../hooks/useData'
 import { useToast } from '../hooks/useToasts'
 import { levels, positiveId, roleLabels } from '../labels'
@@ -74,6 +75,7 @@ export default function Admin() {
   const [params, setParams] = useSearchParams()
   const { search } = useLocation()
   const [removing, setRemoving] = useState(null)
+  const [addingVenue, setAddingVenue] = useState(false)
   const notify = useToast()
   const requested = params.get('tab')
   const selected = Object.hasOwn(tabs, requested) ? requested : 'sections'
@@ -125,13 +127,26 @@ export default function Admin() {
       <header className="page-heading heading-with-action">
         <div><h1>Управление секциями</h1><p>Каталог, тренировочные группы, справочники и пользователи.</p></div>
         {editable && <Link className="button button-primary" to={editor()} state={editorState}>Добавить {subject}</Link>}
+        {selected === 'venues' && !addingVenue && <button className="button button-primary" type="button"
+          onClick={() => setAddingVenue(true)}>Добавить площадку</button>}
       </header>
+      <nav className="form-actions" aria-label="Инструменты администратора">
+        <Link className="button button-outline" to="/management/training">Тренировки и посещаемость</Link>
+        <Link className="button button-outline" to="/management/reports">Аналитика и Excel</Link>
+      </nav>
       <Statistics statistics={statistics} />
       <nav className="management-tabs" aria-label="Разделы управления">
         {Object.entries(tabs).map(([name, item]) => <Link key={name}
           to={name === 'sections' ? '/management' : '?tab=' + name}
+          onClick={() => { if (name !== 'venues') setAddingVenue(false) }}
           aria-current={name === selected ? 'page' : undefined}>{item.label}</Link>)}
       </nav>
+      {selected === 'venues' && addingVenue && <VenueForm onClose={() => setAddingVenue(false)}
+        onSaved={venue => {
+          setAddingVenue(false)
+          data.reload()
+          notify(`Площадка «${venue.name}» добавлена.`)
+        }} />}
       <Resource resource={data} pending={`Загружаем раздел «${tab.label}»…`}>
         {result => result.results.length ? (
           <>

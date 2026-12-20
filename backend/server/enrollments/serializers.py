@@ -4,7 +4,18 @@ from sections.models import TrainingGroup
 from sections.serializers import UserSummarySerializer
 from server.api import StrictInput
 
-from .models import Enrollment, EnrollmentLog
+from .models import Enrollment, EnrollmentLog, FamilyMember
+
+
+class FamilyMemberSerializer(StrictInput, serializers.ModelSerializer):
+    class Meta:
+        model = FamilyMember
+        fields = ["id", "name"]
+        read_only_fields = ["id"]
+
+
+class ApplySerializer(StrictInput, serializers.Serializer):
+    family_member = serializers.IntegerField(min_value=1, required=False)
 
 
 class GroupSummarySerializer(serializers.ModelSerializer):
@@ -19,10 +30,11 @@ class GroupSummarySerializer(serializers.ModelSerializer):
 class EnrollmentSerializer(serializers.ModelSerializer):
     group = GroupSummarySerializer(read_only=True)
     participant = UserSummarySerializer(read_only=True)
+    family_member = FamilyMemberSerializer(read_only=True)
 
     class Meta:
         model = Enrollment
-        fields = ["id", "group", "participant", "status", "created_at"]
+        fields = ["id", "group", "participant", "family_member", "status", "created_at"]
         read_only_fields = fields
 
 

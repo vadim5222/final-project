@@ -46,7 +46,10 @@ function EnrollmentDetails({ id, page, onPage, close, coach, reloadList }) {
               <>
                 <p><strong>{record.group.section_name}</strong> · {record.group.name}</p>
                 <EnrollmentStatus status={record.status} />
-                {coach && <p className="muted">Участник · {record.participant.username}</p>}
+                {(coach || record.family_member) && <p className="muted">
+                  Участник · {record.family_member?.name ?? record.participant.username}
+                  {coach && record.family_member && ` · аккаунт ${record.participant.username}`}
+                </p>}
                 <EnrollmentActions record={record} coach={coach} onChanged={changed} />
                 <Resource resource={history} pending="Загружаем историю…">
                   {data => data.results.length ? (
@@ -103,7 +106,9 @@ export default function Enrollments({ coach = false }) {
 
   const columns = [
     { label: 'Секция и группа', render: row => <><strong>{row.group.section_name}</strong><small>{row.group.name}</small></> },
-    ...(coach ? [{ label: 'Участник', render: row => row.participant.username }] : []),
+    { label: 'Участник', render: row => row.family_member
+      ? <>{row.family_member.name}{coach && <small>{row.participant.username}</small>}</>
+      : coach ? row.participant.username : 'Я' },
     { label: 'Статус', render: row => <EnrollmentStatus status={row.status} /> },
     { label: 'Дата подачи', render: row => formatDateTime(row.created_at) },
     { label: 'Действие', render: row => <Link to={'?' + selection(row.id)}

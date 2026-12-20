@@ -10,12 +10,15 @@ from accounts.roles import Role, get_role
 from sections.models import TrainingGroup
 from server.api import Conflict, EmptyInputSerializer
 
-from .models import Enrollment
-from .serializers import CoachQueueQuerySerializer, EnrollmentDecisionSerializer, EnrollmentLogSerializer, EnrollmentSerializer
+from .models import Enrollment, FamilyMember
+from .serializers import (
+    ApplySerializer, CoachQueueQuerySerializer, EnrollmentDecisionSerializer, EnrollmentLogSerializer,
+    EnrollmentSerializer,
+)
 
 
 def enrollments_for(user):
-    queryset = Enrollment.objects.select_related("group__section", "participant")
+    queryset = Enrollment.objects.select_related("group__section", "participant", "family_member")
     if get_role(user) == Role.COACH:
         return queryset.filter(group__coach=user)
     return queryset.filter(participant=user)
@@ -27,13 +30,15 @@ class ApplyView(APIView):
 
     @transaction.atomic
     def post(self, request, pk):
-        serializer = EmptyInputSerializer(data=request.data)
+        serializer = ApplySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         groups = TrainingGroup.objects.select_for_update().select_related("section")
         group = get_object_or_404(groups, pk=pk, section__is_published=True)
-        if group.enrollments.filter(participant=request.user).exists():
+        child_id = serializer.validated_data.get("family_member")
+        child = get_object_or_404(FamilyMember, pk=child_id, parent=request.user) if child_id else None
+        if group.enrollments.filter(participant=request.user, family_member=child).exists():
             raise Conflict("Заявка в эту группу уже существует.", code="enrollment_exists")
-        enrollment = Enrollment.objects.create(group=group, participant=request.user)
+        enrollment = Enrollment.objects.create(group=group, participant=request.user, family_member=child)
         return Response(EnrollmentSerializer(enrollment).data, status=status.HTTP_201_CREATED)
 
 

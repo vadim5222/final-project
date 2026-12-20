@@ -65,7 +65,7 @@ export class ApiError extends Error {
   }
 }
 
-async function send(path, { method = 'GET', body, signal, access } = {}) {
+async function send(path, { method = 'GET', body, signal, access, binary = false } = {}) {
   const headers = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (access) headers.Authorization = 'Bearer ' + access
@@ -77,6 +77,7 @@ async function send(path, { method = 'GET', body, signal, access } = {}) {
       body: body === undefined ? undefined : JSON.stringify(body),
     })
     if (response.status === 204) return null
+    if (response.ok && binary) return await response.blob()
     const json = response.headers.get('Content-Type')?.includes('application/json')
       ? await response.json()
       : null

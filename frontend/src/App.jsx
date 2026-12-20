@@ -13,6 +13,9 @@ import Editor from './pages/Editor'
 import Home from './pages/Home'
 import Profile from './pages/Profile'
 import Section from './pages/Section'
+import { Family, Favorites, Notices, ParticipantCalendar } from './pages/ParticipantTools'
+import { StaffReports, StaffTraining } from './pages/StaffTools'
+import Venues from './pages/Venues'
 
 const roleNavigation = {
   participant: 'Мои записи',
@@ -53,6 +56,7 @@ function Header() {
         <nav className="navigation" aria-label="Основная навигация">
           <NavLink to="/" end>Главная</NavLink>
           <NavLink to="/sections">Секции</NavLink>
+          <NavLink to="/venues">Карта площадок</NavLink>
           {roleHomes[user?.role] && <NavLink to={roleHomes[user.role]}>{roleNavigation[user.role]}</NavLink>}
         </nav>
         {id ? (
@@ -92,6 +96,19 @@ function RequireRole({ role }) {
   return <Outlet />
 }
 
+function ParticipantLayout() {
+  return <div className="page-stack">
+    <nav className="management-tabs" aria-label="Личный кабинет">
+      <NavLink to="/enrollments" end>Заявки</NavLink>
+      <NavLink to="/enrollments/calendar">Календарь</NavLink>
+      <NavLink to="/enrollments/notifications">Уведомления</NavLink>
+      <NavLink to="/enrollments/favorites">Избранное</NavLink>
+      <NavLink to="/enrollments/family">Семья</NavLink>
+    </nav>
+    <Outlet />
+  </div>
+}
+
 function Layout() {
   const { pathname } = useLocation()
   useEffect(() => {
@@ -107,16 +124,27 @@ function Layout() {
           <Route path="/" element={<Home />} />
           <Route path="/sections" element={<Catalog />} />
           <Route path="/sections/:id" element={<Section />} />
+          <Route path="/venues" element={<Venues />} />
           <Route path="/auth" element={<Auth />} />
           <Route element={<RequireRole role="participant" />}>
-            <Route path="/enrollments" element={<Profile />} />
+            <Route path="/enrollments" element={<ParticipantLayout />}>
+              <Route index element={<Profile />} />
+              <Route path="calendar" element={<ParticipantCalendar />} />
+              <Route path="notifications" element={<Notices />} />
+              <Route path="favorites" element={<Favorites />} />
+              <Route path="family" element={<Family />} />
+            </Route>
           </Route>
           <Route element={<RequireRole role="coach" />}>
             <Route path="/coach" element={<Coach />} />
+            <Route path="/coach/training" element={<StaffTraining back="/coach" />} />
+            <Route path="/coach/reports" element={<StaffReports back="/coach" />} />
           </Route>
           <Route element={<RequireRole role="admin" />}>
             <Route path="/management" element={<Admin />} />
             <Route path="/management/editor" element={<Editor />} />
+            <Route path="/management/training" element={<StaffTraining back="/management" />} />
+            <Route path="/management/reports" element={<StaffReports back="/management" analytics />} />
           </Route>
           <Route path="*" element={
             <section className="panel route-message">

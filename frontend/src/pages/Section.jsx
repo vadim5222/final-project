@@ -10,29 +10,32 @@ import { useSession } from '../hooks/useSession'
 import useSubmit from '../hooks/useSubmit'
 import { useToast } from '../hooks/useToasts'
 import { formatDate, formatDateTime, levels, positiveId, weekdays } from '../labels'
+import { FavoriteButton } from './ParticipantTools'
+import { routeUrl } from './Venues'
 
-function GroupCard({ group, enrollment, ownLoaded, refresh }) {
+function GroupCard({ group, enrollments, ownLoaded, family, refresh }) {
   const [opened, setOpened] = useState(false)
-  const [submitted, setSubmitted] = useState(null)
+  const [submitted, setSubmitted] = useState({})
+  const [member, setMember] = useState('')
   const schedule = useData(opened ? `groups/${group.id}/schedule/` : null)
   const { user, id } = useSession()
   const location = useLocation()
   const notify = useToast()
-  const { busy, error, submit } = useSubmit()
+  const { busy, error, submit, clearError } = useSubmit()
   const open = group.is_open && new Date(group.enrollment_deadline).getTime() > Date.now()
   const state = !open ? 'Набор закрыт' : group.spots_available ? 'Набор открыт' : 'Мест нет'
   const available = open && group.spots_available > 0
-  const own = enrollment ?? submitted
+  const own = enrollments?.find(record => String(record.family_member?.id ?? '') === member) ?? submitted[member]
 
   function apply(event) {
     event.preventDefault()
     submit(async signal => {
       try {
         const result = await request(`groups/${group.id}/apply/`, {
-          method: 'POST', body: {}, authenticated: true, signal,
+          method: 'POST', body: member ? { family_member: Number(member) } : {}, authenticated: true, signal,
         })
         signal.throwIfAborted()
-        setSubmitted(result)
+        setSubmitted(previous => ({ ...previous, [member]: result }))
         notify('Заявка отправлена тренеру.')
         refresh()
       } catch (problem) {
@@ -49,7 +52,8 @@ function GroupCard({ group, enrollment, ownLoaded, refresh }) {
         <span className={'badge ' + (open && group.spots_available ? 'approved' : 'neutral')}>{state}</span>
       </div>
       <dl className="facts">
-        <div><dt>Площадка</dt><dd>{group.venue.name}<small>{group.venue.address}</small></dd></div>
+        <div><dt>Площадка</dt><dd>{group.venue.name}<small>{group.venue.address}</small>
+          <a href={routeUrl(group.venue.address)} target="_blank" rel="noreferrer">Маршрут</a></dd></div>
         <div><dt>Тренер</dt><dd>{group.coach.username}</dd></div>
         <div><dt>Сезон</dt><dd>{formatDate(group.starts_on)} — {formatDate(group.ends_on)}</dd></div>
         <div><dt>Свободные места</dt><dd>{group.spots_available} из {group.capacity}</dd></div>
@@ -70,6 +74,16 @@ function GroupCard({ group, enrollment, ownLoaded, refresh }) {
       {user?.role === 'participant' && (
         <div className="group-actions">
           <FormError error={error} />
+          {family?.length > 0 && <label className="field">
+            <span>Участник</span>
+            <select value={member} disabled={busy} onChange={event => {
+              setMember(event.target.value)
+              clearError()
+            }}>
+              <option value="">Я</option>
+              {family.map(child => <option value={child.id} key={child.id}>{child.name}</option>)}
+            </select>
+          </label>}
           {own ? (
             <div className="form-actions">
               <EnrollmentStatus status={own.status} />
@@ -97,7 +111,12 @@ function Groups({ section }) {
   const { user } = useSession()
   const own = useData(user?.role === 'participant' ? 'enrollments/' : null,
     { authenticated: true, allPages: true })
-  const enrollments = new Map(own.data?.map(record => [record.group.id, record]))
+  const family = useData(user?.role === 'participant' ? 'family/' : null, { authenticated: true })
+  const enrollments = new Map()
+  own.data?.forEach(record => {
+    if (!enrollments.has(record.group.id)) enrollments.set(record.group.id, [])
+    enrollments.get(record.group.id).push(record)
+  })
 
   function refresh() {
     own.reload()
@@ -108,11 +127,12 @@ function Groups({ section }) {
     <div className="page-stack">
       <h2 className="section-title">Тренировочные группы</h2>
       {own.error && <Problem error={own.error} onRetry={own.reload} busy={own.loading} />}
+      {family.error && <Problem error={family.error} onRetry={family.reload} busy={family.loading} />}
       <Resource resource={groups} pending="Загружаем группы…">
         {data => data.results.length ? (
           <>
             <div className="group-grid">{data.results.map(group => <GroupCard key={group.id} group={group}
-              enrollment={enrollments.get(group.id)} ownLoaded={own.data !== null} refresh={refresh} />)}</div>
+              enrollments={enrollments.get(group.id)} ownLoaded={own.data !== null} family={family.data} refresh={refresh} />)}</div>
             <Pagination data={data} page={page} onChange={number => setParams(number === 1 ? {} : { page: number })}
               label="Страницы групп" />
           </>
@@ -140,6 +160,7 @@ export default function Section() {
                 <p className="category">{data.sport.name}</p>
                 <h1>{data.name}</h1>
                 {data.description && <p>{data.description}</p>}
+                <FavoriteButton key={data.id} section={data.id} />
               </header>
               <Groups section={data.id} />
             </>

@@ -6,6 +6,16 @@ from django.utils import timezone
 from accounts.roles import Role, has_role
 from sections.models import TrainingGroup
 
+from .feature_models import Attendance, Favorite, TrainingChange, TrainingNotice  # noqa: F401
+
+
+class FamilyMember(models.Model):
+    parent = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    name = models.CharField(max_length=120)
+
+    class Meta:
+        ordering = ["name", "pk"]
+
 
 class EnrollmentStatus(models.TextChoices):
     PENDING = "pending", "На рассмотрении"
@@ -35,6 +45,7 @@ class Enrollment(models.Model):
         related_name="enrollments",
         verbose_name="Участник",
     )
+    family_member = models.ForeignKey(FamilyMember, null=True, blank=True, on_delete=models.PROTECT)
     status = models.CharField(
         "Статус", max_length=10, choices=Status.choices, default=Status.PENDING
     )
@@ -45,7 +56,11 @@ class Enrollment(models.Model):
         verbose_name_plural = "заявки"
         ordering = ["-created_at", "-pk"]
         constraints = [
-            models.UniqueConstraint(fields=["group", "participant"], name="enrollment_group_user_unique"),
+            models.UniqueConstraint(
+                fields=["group", "participant"], condition=models.Q(family_member__isnull=True),
+                name="enrollment_group_self_unique",
+            ),
+            models.UniqueConstraint(fields=["group", "family_member"], name="enrollment_group_child_unique"),
             models.CheckConstraint(
                 condition=models.Q(status__in=EnrollmentStatus.values), name="enrollment_status_valid"
             ),
@@ -78,6 +93,8 @@ class Enrollment(models.Model):
             raise ValidationError("У пользователя нет права выполнить это действие.", code="permission_denied")
 
         if previous_status is None:
+            if self.family_member_id and self.family_member.parent_id != self.participant_id:
+                raise ValidationError({"family_member": "Выберите ребёнка из своего кабинета."})
             if not group.section.is_published or not group.is_open or now >= group.enrollment_deadline:
                 raise ValidationError("Приём заявок в эту группу закрыт.", code="intake_closed")
         elif timezone.localdate(now, timezone.get_default_timezone()) >= group.starts_on:
@@ -99,8 +116,8 @@ class Enrollment(models.Model):
             if self.pk is not None:
                 previous = type(self).objects.using(using).select_for_update().filter(pk=self.pk).first()
             if previous is not None:
-                if (self.group_id, self.participant_id, self.created_at) != (
-                    previous.group_id, previous.participant_id, previous.created_at
+                if (self.group_id, self.participant_id, self.family_member_id, self.created_at) != (
+                    previous.group_id, previous.participant_id, previous.family_member_id, previous.created_at
                 ):
                     raise ValidationError("Группа, участник и дата подачи зафиксированы в заявке.")
                 if update_fields is not None and "status" not in update_fields:

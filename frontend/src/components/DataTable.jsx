@@ -11,7 +11,7 @@ export default function DataTable({ label, columns, rows }) {
           <tr key={row.id} role="row">
             {columns.map(column => (
               <td key={column.label} data-label={column.label} role="cell">
-                <span>{column.render(row)}</span>
+                <div>{column.render(row)}</div>
               </td>
             ))}
           </tr>
